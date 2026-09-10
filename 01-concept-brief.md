@@ -2,7 +2,7 @@
 Weekly album tracker.
 
 ## Pitch 
-This product is for music listeners trying to stay updated new albums coming out for different genres. 
+This product is for music listeners trying to stay updated on new albums coming out for different genres. 
 
 ## Who it's for
 This for indivudals who are trying to explore more music and artist, while saving time in doing so.
