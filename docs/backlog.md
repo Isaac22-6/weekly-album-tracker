@@ -148,7 +148,7 @@ Acceptance Criteria:
 
 - Given a listener is NOT signed in, when they attempt to comment or reply, then the action is blocked and they are prompted to sign in first.
 
-| Must | Should | Could | Won't 
+| Must | Should | Could | Won't |
 |--- | --- | --- |
 | View this week's new releases across all genres | Recurring digest of anticipated,releases Artist | Browse past weeks' releases |  First-week sales/streaming numbers: users likely wouldn't use album sales as a way to decide what music to listen to |
 |Sign in with email and password | description and discography| | Comment and reply on projects: users likely wouldn't use album sales as a way to decide what music to listen to |
