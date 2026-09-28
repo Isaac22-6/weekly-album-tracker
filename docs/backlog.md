@@ -1,18 +1,6 @@
 # Backlog- Lab3
 
 ## US1
-As a listener bored with my regular rotation, I want to see the upcoming music projects (albums, EPs, mixtapes) released this week across all genres, so I can quickly keep up with new music without searching multiple sources.
-
-Acceptance Criteria:
-
-- Given the current calendar week has one or more music projects released, when the listener opens the "New Releases" screen, then all projects with a release date within the current week (Sun–Sat) are displayed, regardless of genre.
-
-- Given a project was released in a prior week, when the listener opens the "New Releases" screen, then that project does NOT appear in the current week's list.
-
-- Given no projects have been released in the current week, when the listener opens the screen, then an empty-state message is shown instead of a blank or broken screen.
-
-- Given the listener has no filters applied, when the list loads, then each project entry displays at minimum: title, artist name, release date, and genre.
-## US2
 As a weekly user, I want to sign in with an email and password so that only I can have my own account.
 
 Acceptance Criteria:
@@ -26,6 +14,19 @@ Acceptance Criteria:
 - Given a user tries to sign up with an email already registered, when they submit the form, then the system rejects the request with a clear "account already exists" error.
 
 - Given two different accounts, when each user signs in, then each sees only their own saved lists and data.
+
+## US2
+As a listener bored with my regular rotation, I want to see the upcoming music projects (albums, EPs, mixtapes) released this week across all genres, so I can quickly keep up with new music without searching multiple sources.
+
+Acceptance Criteria:
+
+- Given the current calendar week has one or more music projects released, when the listener opens the "New Releases" screen, then all projects with a release date within the current week (Sun–Sat) are displayed, regardless of genre.
+
+- Given a project was released in a prior week, when the listener opens the "New Releases" screen, then that project does NOT appear in the current week's list.
+
+- Given no projects have been released in the current week, when the listener opens the screen, then an empty-state message is shown instead of a blank or broken screen.
+
+- Given the listener has no filters applied, when the list loads, then each project entry displays at minimum: title, artist name, release date, and genre.
 
 ## US3
 As a listener looking to explore different types of music, I want to filter this week's new projects by genre, so I can expand the range of music in my playlist.
