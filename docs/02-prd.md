@@ -85,13 +85,11 @@ Later stories add: Artist.monthlyListeners and Project.preSaves (US7), Artist.de
 
 ## 8 · Open questions
 
-
 | Question | Why it matters | Resolve by |
 |---|---|---|
-
-| Which provider supplies release dates, genres, monthly listeners and pre-saves, and how complete is its coverage across genres? | Without a source there is no US1. | Record choices in the decsions file. |
-| Which time zone defines the Sun–Sat week? | Releases often drop at midnight local time, so a release can land in different weeks depending on the zone. | Add to US2 aceptance criteria before lab 5. |
-| What are the password complexity rules? | US2 acceptance criteria 1 depends on them and can't be tested until they're defined. | Add them to US1 acceptance criteria before lab 5. |
+| Which provider supplies release dates, genres, monthly listeners and pre-saves, and how complete is its coverage across genres? | Without a source there is no US1. | Record the choice in `docs/decisions/`. |
+| Which time zone defines the Sun–Sat week? | Releases often drop at midnight local time, so a release can land in different weeks depending on the zone. | Add to US1 acceptance criteria before Lab 5. |
+| What are the password complexity rules? | US2 acceptance criteria 1 depends on them and can't be tested until they're defined. | Add them to US2 acceptance criteria before Lab 5. |
 
 
 
