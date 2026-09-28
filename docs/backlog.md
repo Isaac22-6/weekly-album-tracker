@@ -26,14 +26,9 @@ Acceptance Criteria:
 - Given a user tries to sign up with an email already registered, when they submit the form, then the system rejects the request with a clear "account already exists" error.
 
 - Given two different accounts, when each user signs in, then each sees only their own saved lists and data.
-As a listener looking to explore different types of music, I want to filter this week's new projects by genre, so I can expand the range of music in my playlist.
+
 ## US3
-"As a listener looking to 
-explore different types of 
-music, I want to filter 
-this week's new projects 
-by genre, so I can expand 
-the range of music in my playlist".
+As a listener looking to explore different types of music, I want to filter this week's new projects by genre, so I can expand the range of music in my playlist.
 
 Acceptance Criteria:
 
@@ -48,7 +43,6 @@ Acceptance Criteria:
 
 ## US4
 As a listener who found a music project that interests me, I want to save it to a named list, so I can organize and revisit my favorites later.
-Should
 
 Acceptance Criteria:
 
@@ -83,9 +77,11 @@ Acceptance Criteria:
 - Given artist description data is unavailable/missing for a given artist, when the profile loads, then the app displays a fallback message. 
 
 ## US7
-- Given the current week's release list is displayed, when the listener selects "Sort by Monthly Listeners," then projects are ordered from highest to lowest artist monthly listener count.
+As a listener, I want to sort this week's releases by monthly listeners or pre-saves, so I can see the most anticipated projects first.
 
 Acceptance Criteria:
+
+- Given the current week's release list is displayed, when the listener selects "Sort by Monthly Listeners," then projects are ordered from highest to lowest artist monthly listener count.
 
 - Given the listener selects "Sort by Pre-Saves" instead, when applied, then projects reorder by pre-save count (highest to lowest), replacing the prior sort.
 
@@ -121,25 +117,6 @@ As a listener who wants to discuss a project, I want to comment on it and read/r
 
 Acceptance Criteria:
 
-- Given a project has completed its first seven days since release, when the listener views that project's detail page, then its first-week sales and/or streaming numbers are displayed with a clearly labeled source and as-of date.
-
-- Given a project was released fewer than seven days ago, when the listener views its detail page, then the first-week numbers section shows a "not yet available" state instead of a zero, blank, or misleading partial figure.
-
-- Given first-week performance data fails to load from the data provider, when the listener views the project page, then the app displays an error/fallback message.
-
-- Given a project has no reported sales/streaming data, when the listener views its page, then the app explicitly states data is unavailable. 
-
-## US10
-"As a listener who wants to 
-discuss a project, I want to 
-comment on it and read/reply 
-to others' comments, so I can
-see how other people feel about it"- creates
-more spam and moderation concerns and deviates 
-from the ojective of the product."
-
-Acceptance Criteria:
-
 - Given a signed-in listener is viewing a project, when they submit a non-empty comment, then the comment is posted and visible to other users viewing that project.
 
 - Given a listener is viewing an existing comment, when they submit a reply, then the reply is attached to and displayed under the original comment (threaded, not as a new top-level comment).
@@ -150,10 +127,10 @@ Acceptance Criteria:
 
 | Must | Should | Could | Won't |
 |--- | --- | --- | --- |
-| View this week's new releases across all genres | Recurring digest of anticipated,releases Artist | Browse past weeks' releases |  First-week sales/streaming numbers: users likely wouldn't use album sales as a way to decide what music to listen to |
-|Sign in with email and password | description and discography| | Comment and reply on projects: users likely wouldn't use album sales as a way to decide what music to listen to |
-|Filter releases by genre| Sort by monthly listeners or pre-saves | | |
-|Save a project to a named list | | | |
+| View this week's new releases across all genres | Recurring digest of anticipated releases | Browse past weeks' releases | First-week sales/streaming numbers: users likely wouldn't use album sales as a way to decide what music to listen to |
+| Sign in with email and password | Artist description and discography | | Comment and reply on projects: creates more spam and moderation concerns and deviates from the objective of the product |
+| Filter releases by genre | Sort by monthly listeners or pre-saves | | |
+| Save a project to a named list | | | |
 
 ## MVP Slice
-Sign in, view the lsit of projects releasing for the current week, select "Pop music" as a genre, pick a selct a pop project and create a new named list to save the project in.
+Sign in, view the list of projects releasing for the current week, select "Pop music" as a genre, select a pop project and create a new named list to save the project in.
