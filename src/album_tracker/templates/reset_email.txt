@@ -1,0 +1,6 @@
+Someone asked to reset the password for your Weekly Album Tracker account.
+
+Choose a new password here:
+{{ link }}
+
+This link works once and expires in 1 hour. If you didn't ask for this, ignore this email and your password won't change.

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}My lists{% endblock %}
+
+{% block content %}
+  <header class="page-head">
+    <h1 class="page-title">My lists</h1>
+  </header>
+
+  {% if lists %}
+    <ul class="lists">
+      {% for list in lists %}
+        <li>{{ list.name }}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty">
+      <h2>You don't have any lists yet.</h2>
+      <p>Save a project from this week's releases to start one.</p>
+      <p><a href="{{ url_for('views.releases') }}">See this week's releases</a></p>
+    </div>
+  {% endif %}
+{% endblock %}

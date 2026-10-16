@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prototype UI notes | Weekly Album Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Instrument+Sans:wght@400..700&display=swap">
+  <style>
+    /* The app's own tokens, from src/album_tracker/static/style.css */
+    :root {
+      --paper: #f1f3f8;
+      --surface: #ffffff;
+      --ink: #181c55;
+      --ink-soft: #4f5689;
+      --line: #c9cee4;
+      --blue: #3346d3;
+      --link: #3346d3;
+      --pink: #ff6fa8;
+      --display: "Anybody", "Arial Narrow", system-ui, sans-serif;
+      --text: "Instrument Sans", system-ui, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #12153a;
+        --surface: #1b1f4d;
+        --ink: #eef0fb;
+        --ink-soft: #aeb4da;
+        --line: #353a73;
+        --blue: #7383ff;
+        --link: #a3adff;
+        --pink: #ff7db3;
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.6 var(--text); }
+    main { max-width: 52rem; margin: 0 auto; padding: clamp(2rem, 6vw, 4rem) 1rem 5rem; }
+    a { color: var(--link); text-underline-offset: 0.2em; }
+    :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+
+    h1 {
+      margin: 0 0 2.5rem;
+      font-family: var(--display); font-stretch: 135%; font-weight: 820;
+      font-size: clamp(2.25rem, 7vw, 4rem); line-height: 0.95; letter-spacing: -0.02em;
+    }
+    h2 { margin: 3rem 0 1rem; padding-top: 0.75rem; border-top: 3px solid var(--ink); font-size: 1.375rem; line-height: 1.25; }
+    p, li { max-width: 68ch; }
+    ul, ol { padding-left: 1.25rem; }
+    li + li { margin-top: 0.4rem; }
+    code { font-size: 0.9em; padding: 0.05em 0.3em; border-radius: 4px; background: var(--surface); }
+
+    /* Colour table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+    th, td { padding: 0.65rem 0.75rem 0.65rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { font-weight: 650; }
+    .swatch { display: inline-block; width: 1.1rem; height: 1.1rem; margin-right: 0.45rem; border-radius: 50%;
+              vertical-align: -0.2rem; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.45); }
+
+    /* Type samples */
+    .sample { margin: 0.25rem 0 1.25rem; padding: 1.25rem; border-radius: 10px; background: var(--surface); }
+    .sample--display { font-family: var(--display); font-stretch: 135%; font-weight: 820; font-size: clamp(2rem, 6vw, 3.25rem); line-height: 1; letter-spacing: -0.02em; }
+    .sample--text { font-size: 1.125rem; }
+
+    /* Artwork samples */
+    .artwork { display: flex; flex-wrap: wrap; gap: 1.5rem; margin: 1.25rem 0; padding: 0; list-style: none; }
+    .artwork li { display: flex; align-items: center; gap: 0.75rem; margin: 0; font-size: 0.9375rem; }
+    .art { flex: none; width: 3.5rem; height: 3.5rem; border-radius: 4px; }
+    .art--cover { background: linear-gradient(135deg, #e9b48a, #8c4b6b); }
+    .art--photo { border-radius: 50%; background: radial-gradient(circle at 50% 38%, #d9b39a 0 22%, transparent 23%), linear-gradient(#6a7a8c, #2f3a4a); }
+    .art--blank {
+      background:
+        radial-gradient(circle at 50% 50%, var(--paper) 0 9%, var(--pink) 9.5% 22%, var(--ink) 22.5% 46%, transparent 46.5%),
+        var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Prototype UI notes</h1>
+
+  <h2>Direction</h2>
+  <p>
+    A risograph gig poster for the release week. The hero of the app is the week itself: the Sun–Sat date range set
+    extra-wide, and a strip of seven days under it. Friday is filled in riso blue as release day, and today gets a pink
+    sticker that stamps in once on page load. Everything else stays quiet so the week is the one memorable thing.
+  </p>
+
+  <h2>Tokens (<code>src/album_tracker/static/style.css</code>)</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th scope="col">Token</th><th scope="col">Light</th><th scope="col">Dark</th><th scope="col">Use</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Paper</th>
+            <td><span class="swatch" style="background:#F1F3F8"></span><code>#F1F3F8</code></td>
+            <td><span class="swatch" style="background:#12153A"></span><code>#12153A</code></td>
+            <td>Page background (cool white, not cream)</td></tr>
+        <tr><th scope="row">Surface</th>
+            <td><span class="swatch" style="background:#FFFFFF"></span><code>#FFFFFF</code></td>
+            <td><span class="swatch" style="background:#1B1F4D"></span><code>#1B1F4D</code></td>
+            <td>Form panel, inputs</td></tr>
+        <tr><th scope="row">Ink</th>
+            <td><span class="swatch" style="background:#181C55"></span><code>#181C55</code></td>
+            <td><span class="swatch" style="background:#EEF0FB"></span><code>#EEF0FB</code></td>
+            <td>Text, rules, input borders</td></tr>
+        <tr><th scope="row">Riso blue</th>
+            <td><span class="swatch" style="background:#3346D3"></span><code>#3346D3</code></td>
+            <td><span class="swatch" style="background:#7383FF"></span><code>#7383FF</code></td>
+            <td>Buttons, links, Friday</td></tr>
+        <tr><th scope="row">Fluoro pink</th>
+            <td><span class="swatch" style="background:#FF6FA8"></span><code>#FF6FA8</code></td>
+            <td><span class="swatch" style="background:#FF7DB3"></span><code>#FF7DB3</code></td>
+            <td>Today sticker, wordmark disc, current nav item. Shapes only, never text</td></tr>
+        <tr><th scope="row">Error</th>
+            <td><span class="swatch" style="background:#B3124A"></span><code>#B3124A</code></td>
+            <td><span class="swatch" style="background:#FF8FB1"></span><code>#FF8FB1</code></td>
+            <td>Form error rule</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Type</h2>
+  <ul>
+    <li>
+      <strong>Anybody</strong> (variable width): the date range and page titles only, at <code>font-stretch: 135%</code>.
+      At smaller sizes its wide capitals read as lowercase, so don't use it below about 2rem.
+    </li>
+  </ul>
+  <p class="sample sample--display" aria-hidden="true">Oct 4 – 10</p>
+  <ul>
+    <li><strong>Instrument Sans</strong>: everything else, including form and empty-state headings.</li>
+  </ul>
+  <p class="sample sample--text" aria-hidden="true">46 releases this week, across 9 genres.</p>
+
+  <h2>Rules</h2>
+  <ul>
+    <li>Left-aligned. The week and the form sit side by side on wide screens and stack below 60rem. Each day's content is centred below 34rem.</li>
+    <li>No all-caps labels, no shadows, no eyebrow text.</li>
+    <li>The sticker animation is the only motion that runs on its own. It is off under <code>prefers-reduced-motion</code>.</li>
+    <li>Every list has an empty state that says what to do next.</li>
+  </ul>
+
+  <h2>Release artwork</h2>
+  <p>Each release on the This week page shows one image, in this order of preference:</p>
+  <ol>
+    <li><strong>The album cover</strong>, as a square, once Deezer has it. Covers usually appear on release day.</li>
+    <li><strong>The artist's photo</strong>, as a circle, until the cover is out. The circle shape shows it's the artist, not the album.</li>
+    <li><strong>A record placeholder</strong> when there's neither: a pink-and-ink disc in a white sleeve, drawn in CSS.</li>
+  </ol>
+  <ul class="artwork" aria-label="Examples">
+    <li><span class="art art--cover" aria-hidden="true"></span>Album cover</li>
+    <li><span class="art art--photo" aria-hidden="true"></span>Artist photo</li>
+    <li><span class="art art--blank" aria-hidden="true"></span>Record placeholder</li>
+  </ul>
+  <p>
+    All three are 3.5rem, or 2.75rem below 34rem. They're decorative (<code>alt=""</code>) because the title and
+    artist sit right beside them.
+  </p>
+</main>
+</body>
+</html>

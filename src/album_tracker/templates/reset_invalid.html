@@ -1,0 +1,12 @@
+{% extends "_auth_page.html" %}
+
+{% block title %}Reset link expired{% endblock %}
+
+{% block form %}
+  <h2 id="form-heading">This reset link has expired or was already used.</h2>
+  <p class="panel-lead">Reset links work once and expire after 1 hour. Send yourself a new one to choose a password.</p>
+
+  <a class="button" href="{{ url_for('auth.forgot_password') }}">Send a new link</a>
+
+  <p class="switch"><a href="{{ url_for('auth.signin') }}">Back to sign in</a></p>
+{% endblock %}

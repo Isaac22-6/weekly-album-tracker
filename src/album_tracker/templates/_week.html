@@ -1,0 +1,33 @@
+{# The Sun–Sat release week. Friday is release day; today wears the sticker. #}
+{% macro week_range(days, tag="h1", compact=False) %}
+  {% set start, end = days | week_range %}
+  <{{ tag }} class="week-range{% if compact %} week-range--compact{% endif %}">
+    <span class="visually-hidden">New releases for the week of </span>
+    <span class="week-range-start">{{ start }}</span>
+    <span class="week-range-end">{{ end }}</span>
+  </{{ tag }}>
+{% endmacro %}
+
+{% macro week_strip(days, today, counts=None) %}
+  <ol class="week" aria-label="Days this week">
+    {% for day in days %}
+      {% set is_today = day == today %}
+      {% set is_release_day = day.weekday() == FRIDAY %}
+      <li class="day{% if is_today %} is-today{% endif %}{% if is_release_day %} is-release-day{% endif %}"
+          {% if is_today %}aria-current="date"{% endif %}>
+        <span class="day-name"><abbr title="{{ day.strftime('%A') }}">{{ day.strftime('%a') }}</abbr></span>
+        <span class="day-num">{{ day.day }}</span>
+        {% if counts and counts[day] %}
+          <span class="day-count">{{ counts[day] }} {{ "out" if day <= today else "due" }}</span>
+        {% endif %}
+        {% if is_today and is_release_day %}
+          <span class="day-note">Release day, today</span>
+        {% elif is_release_day %}
+          <span class="day-note">Release day</span>
+        {% elif is_today %}
+          <span class="day-note">Today</span>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+{% endmacro %}

@@ -1,0 +1,6 @@
+{# Show / hide for a password field. Hidden until password.js runs, so it never shows without a way to work. #}
+{% macro reveal_button(input_id) %}
+  <button class="reveal" type="button" aria-controls="{{ input_id }}" aria-pressed="false" data-reveal hidden>
+    <span data-reveal-label>Show</span><span class="visually-hidden"> password</span>
+  </button>
+{% endmacro %}

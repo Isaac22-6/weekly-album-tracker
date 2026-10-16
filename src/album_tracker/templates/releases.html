@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_week.html" import week_range, week_strip with context %}
+
+{% block title %}This week{% endblock %}
+
+{% block content %}
+  <header class="page-head">
+    {{ week_range(week_days, compact=True) }}
+    {{ week_strip(week_days, today, per_day) }}
+  </header>
+
+  {% if projects %}
+    <section aria-labelledby="releases-heading">
+      <h2 class="week-summary" id="releases-heading">
+        {{ projects | length }} release{{ "s" if projects | length != 1 }} this week{% if genre_count %}, across {{ genre_count }} genre{{ "s" if genre_count != 1 }}{% endif %}.
+      </h2>
+      {% if upcoming %}
+        <p class="week-upcoming">{{ upcoming }} {{ "is" if upcoming == 1 else "are" }} still to come this week.</p>
+      {% endif %}
+      <ul class="releases">
+        {% for project in projects %}
+          <li class="release{% if project.release_date.weekday() == FRIDAY %} is-friday{% endif %}{% if project.release_date == today %} is-today{% endif %}">
+            <time class="release-date" datetime="{{ project.release_date.isoformat() }}">
+              <span class="release-weekday">{{ project.release_date.strftime('%a') }}</span>
+              <span class="release-day">{{ project.release_date.strftime('%b') }} {{ project.release_date.day }}</span>
+            </time>
+            <div class="release-main">
+              {% if project.cover_url %}
+                <img class="release-cover" src="{{ project.cover_url }}" alt="" width="56" height="56" loading="lazy">
+              {% elif project.artist_photo_url %}
+                {# No cover yet: the artist's photo, round so it isn't mistaken for the cover. #}
+                <img class="release-cover release-cover--artist" src="{{ project.artist_photo_url }}" alt="" width="56" height="56" loading="lazy">
+              {% else %}
+                <span class="release-cover release-cover--blank" aria-hidden="true"></span>
+              {% endif %}
+              <div>
+                <h3 class="release-title">
+                  {% if project.link_url %}
+                    <a href="{{ project.link_url }}" rel="noopener" target="_blank">{{ project.title }}<span class="visually-hidden"> (opens on Deezer)</span></a>
+                  {% else %}
+                    {{ project.title }}
+                  {% endif %}
+                </h3>
+                <p class="release-artist">{{ project.artist }}</p>
+              </div>
+            </div>
+            <p class="release-meta">
+              <span class="release-type">{{ project.type_label }}</span>
+              <span class="release-genres">{{ project.genres | join(", ") if project.genres else "Genre not listed" }}</span>
+            </p>
+          </li>
+        {% endfor %}
+      </ul>
+      {% if projects | selectattr("source", "equalto", "wikipedia") | first %}
+        <p class="credit">
+          Release list from Wikipedia's
+          <a href="https://en.wikipedia.org/wiki/List_of_{{ week_days[-1].year }}_albums">List of {{ week_days[-1].year }} albums</a>,
+          shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+          Genres, covers and links from <a href="https://www.deezer.com">Deezer</a>.
+        </p>
+      {% endif %}
+    </section>
+  {% else %}
+    <div class="empty">
+      <h2>No new releases this week yet.</h2>
+      <p>Most albums come out on a Friday. New projects will show up here as soon as they're out.</p>
+    </div>
+  {% endif %}
+{% endblock %}

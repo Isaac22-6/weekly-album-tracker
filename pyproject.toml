@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "weekly-album-tracker"
+version = "0.1.0"
+description = "Find the most anticipated new albums of the week, in any genre."
+requires-python = ">=3.11"
+dependencies = [
+    "flask>=3.1",
+    "tzdata",  # Windows has no system time zone database
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+album_tracker = ["schema.sql", "templates/*.html", "templates/*.txt", "static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["test"]
+pythonpath = ["src"]

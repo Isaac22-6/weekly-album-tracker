@@ -15,6 +15,16 @@ Acceptance Criteria:
 
 - Given two different accounts, when each user signs in, then each sees only their own saved lists and data.
 
+- Given a user has forgotten the password for an email that is linked to an account, when they choose "Forgot your password?" on the sign-in page and submit that email, then a password reset link is sent to that email address.
+
+- Given a user submits an email that is not linked to any account, when they request a reset, then the same confirmation message is shown as for a registered email and no email is sent, so the form doesn't reveal which emails have accounts.
+
+- Given a user opens a valid reset link and enters a new password meeting complexity requirements, when they submit it, then their password is changed, they can sign in with the new password, and the old password no longer works.
+
+- Given a reset link has already been used or is more than 1 hour old, when the user opens it, then the reset is refused with a clear message and a way to request a new link.
+
+- Given a user enters a new password that doesn't meet complexity requirements on the reset form, when they submit it, then the change is rejected with a message explaining the rules and the old password still works.
+
 ## US2
 As a listener bored with my regular rotation, I want to see the upcoming music projects (albums, EPs, mixtapes) released this week across all genres, so I can quickly keep up with new music without searching multiple sources.
 
@@ -27,6 +37,8 @@ Acceptance Criteria:
 - Given no projects have been released in the current week, when the listener opens the screen, then an empty-state message is shown instead of a blank or broken screen.
 
 - Given the listener has no filters applied, when the list loads, then each project entry displays at minimum: title, artist name, release date, and genre.
+
+- Given a project is expected to release later in the current week than today (for example on Friday when today is Thursday), when the listener opens the "New Releases" screen, then that project is displayed along with those already released, and the screen shows which days' releases are still to come.
 
 ## US3
 As a listener looking to explore different types of music, I want to filter this week's new projects by genre, so I can expand the range of music in my playlist.
@@ -135,3 +147,9 @@ Acceptance Criteria:
 
 ## MVP Slice
 Sign in, view the list of projects releasing for the current week, select "Pop music" as a genre, select a pop project and create a new named list to save the project in.
+
+- **Welcome Screen** - US1. A hero that displays the app's name, heading and textox for sign in infomation
+
+- **Album Display** - US2, US3, US7, US4, US6. Cards that music project covers, a table of songs music projects releasing during the week, dropdown for filter options.
+
+- **History log** - US8, A table for music projects released in previous weeks

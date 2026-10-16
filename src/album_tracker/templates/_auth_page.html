@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_week.html" import week_range, week_strip with context %}
+
+{% block main_class %}front{% endblock %}
+
+{% block content %}
+  <section class="front-week">
+    {{ week_range(week_days) }}
+    {{ week_strip(week_days, today) }}
+    <p class="front-pitch">
+      Every album, EP and mixtape out this week, in every genre. Pick something outside your usual rotation and save it for later.
+    </p>
+  </section>
+
+  <section class="panel" aria-labelledby="form-heading">
+    {% block form %}{% endblock %}
+  </section>
+  <script src="{{ url_for('static', filename='password.js') }}" defer></script>
+{% endblock %}

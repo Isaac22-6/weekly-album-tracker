@@ -1,0 +1,296 @@
+"""Importing a week's releases from Wikipedia and Deezer (decision 0005). No network: sources are faked."""
+
+from datetime import date
+
+import pytest
+
+from album_tracker import sources, week
+from album_tracker.genres import broad_genres
+from album_tracker.sources import Listing, SourceError, clean, parse_month
+
+# Shaped like the real October table: a date header spanning rows, refs, links, an empty genre.
+OCTOBER = """=== October ===
+{| class="wikitable plainrowheaders"
+|+ List of albums to be released in October 2026
+| colspan="6" style="text-align:center;"|{{Monthbar|Oct=no|TBA=y}}
+|-
+! scope="col"| Release date
+! scope="col"| Artist
+! scope="col"| Album
+! scope="col"| Genre
+! scope="col"| Label
+! scope="col"| {{abbr|Ref.|Reference}}
+|-
+! scope="row" rowspan="2" style="text-align: center;" | October<br>1
+| [[Pabllo Vittar]]
+| ''Lost in Lust''
+|
+| [[The Orchard (company)|The Orchard]]
+| <ref>{{#invoke:cite | web |url=https://example.com |title=Pabllo Vittar details ''Lost in Lust''}}</ref>
+|-
+| [[Beabadoobee]]
+| ''[[Pylon (Beabadoobee album)|Pylon]]''
+| [[Indie rock]], [[Dream pop]]
+| [[Dirty Hit]]
+|
+|-
+! scope="row" rowspan="1" style="text-align: center;" | October<br>9
+| [[Someone Later]]
+| ''Next Week''
+| [[Pop music|Pop]]
+|
+|
+|}
+"""
+
+SEPTEMBER = """{|
+|-
+! scope="row" | September<br>27
+| [[Klein]]
+| ''My Own Fairytale''
+| [[Electronic music|Electronic]]<br>[[Ambient music|ambient]]
+|
+|
+|}
+"""
+
+SECTIONS = {"parse": {"sections": [{"line": "September", "index": "12"}, {"line": "October", "index": "14"}]}}
+WEEK = week.week_of(date(2026, 10, 1))  # Sun Sep 27 – Sat Oct 3
+
+
+def fake_fetch(deezer_albums=None, artist_albums=None, fail_deezer=False):
+    """A stand-in for fetch_json, answering like Wikipedia and Deezer do."""
+    calls = []
+
+    def fetch(url, params):
+        calls.append((url, params))
+        if "wikipedia" in url:
+            if params["prop"] == "sections":
+                return SECTIONS
+            return {"parse": {"wikitext": {"12": SEPTEMBER, "14": OCTOBER}[params["section"]]}}
+        if fail_deezer:
+            raise SourceError("Deezer is down")
+        if url.endswith("/search/album"):
+            query = params["q"]
+            if "album:" in query:
+                return {"data": (deezer_albums or {}).get(query, [])}
+            return {"data": (artist_albums or {}).get(query, [])}
+        if "/genre/" in url:
+            return {"name": {"132": "Pop", "106": "Electro", "152": "Rock"}[url.rsplit("/", 1)[1]]}
+        raise AssertionError(f"unexpected request {url}")
+
+    fetch.calls = calls
+    return fetch
+
+
+BLANK_PHOTO = "https://cdn-images.dzcdn.net/images/artist//250x250-000000-80-0-0.jpg"  # Deezer's "no photo"
+
+
+def album(artist, title, genre_id=132, record_type="album", cover="https://cdn.example/c.jpg", photo=None):
+    return {"artist": {"name": artist, "picture_medium": photo}, "title": title, "genre_id": genre_id,
+            "record_type": record_type, "cover_medium": cover,
+            "link": f"https://www.deezer.com/album/{abs(hash(title)) % 1000}"}
+
+
+# Reading Wikipedia's tables.
+
+def test_clean_strips_wikitext():
+    assert clean("''[[Pylon (Beabadoobee album)|Pylon]]''") == "Pylon"
+    assert clean("[[Pabllo Vittar]] <ref>{{cite|x}}</ref>") == "Pabllo Vittar"
+    assert clean("October<br>2") == "October 2"
+    assert clean("{{nowrap|Rock &amp; Roll}}") == "Rock & Roll"
+
+
+def test_parse_month_reads_rows_and_spanning_dates():
+    listings = parse_month(OCTOBER, 2026)
+
+    assert listings == [
+        Listing(date(2026, 10, 1), "Pabllo Vittar", "Lost in Lust", []),
+        Listing(date(2026, 10, 1), "Beabadoobee", "Pylon", ["Indie rock", "Dream pop"]),
+        Listing(date(2026, 10, 9), "Someone Later", "Next Week", ["Pop"]),
+    ]
+
+
+def test_genres_split_on_line_breaks_too():
+    [listing] = parse_month(SEPTEMBER, 2026)
+
+    assert listing.genres == ["Electronic", "ambient"]
+
+
+def test_wikipedia_listings_keep_only_this_week_across_months():
+    listings = sources.wikipedia_listings(WEEK, fake_fetch())
+
+    assert [l.title for l in listings] == ["My Own Fairytale", "Lost in Lust", "Pylon"]
+
+
+def test_missing_wikipedia_page_is_an_error():
+    def fetch(url, params):
+        return {"error": {"code": "missingtitle"}}
+
+    with pytest.raises(SourceError, match="no page called List_of_2026_albums"):
+        sources.wikipedia_listings(WEEK, fetch)
+
+
+# One set of broad genres for every source.
+
+@pytest.mark.parametrize("source, expected", [
+    (["Indie rock", "Dream pop"], ["Pop", "Rock", "Alternative"]),
+    (["Rap/Hip Hop"], ["Hip-hop"]),
+    (["Electro"], ["Electronic"]),
+    (["K-pop"], ["K-pop"]),
+    (["Synth-pop"], ["Pop", "Electronic"]),
+    (["Melodic death metal"], ["Metal"]),
+    (["Neo soul"], ["R&B"]),
+    (["Trip hop"], ["Trip hop"]),  # unknown genres are kept as written
+    ([], []),
+])
+def test_broad_genres(source, expected):
+    assert broad_genres(source) == expected
+
+
+# Importing into the database.
+
+def run_import(app, monkeypatch, fetch):
+    monkeypatch.setattr(sources, "fetch_json", fetch)
+    monkeypatch.setattr(sources.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(week, "today", lambda: date(2026, 10, 1))
+    return app.test_cli_runner().invoke(args=["import-releases"])
+
+
+def test_import_saves_the_week_with_deezer_details(app, monkeypatch, query):
+    fetch = fake_fetch(
+        deezer_albums={'artist:"Pabllo Vittar" album:"Lost in Lust"': [album("Pabllo Vittar", "Lost in Lust", record_type="ep")]},
+        artist_albums={'artist:"Klein"': []},
+    )
+
+    result = run_import(app, monkeypatch, fetch)
+
+    assert result.exit_code == 0, result.output
+    assert "Saved 3 releases. Found 1 on Deezer" in result.output
+    rows = query("""SELECT p.title, p.type, p.cover_url IS NOT NULL, p.source, g.name
+                    FROM project p LEFT JOIN project_genre pg ON pg.project_id = p.id
+                    LEFT JOIN genre g ON g.id = pg.genre_id""")
+    saved = {}
+    for title, type, has_cover, source, genre in rows:
+        saved.setdefault(title, [type, has_cover, source, []])[3].append(genre)
+    assert {title: [*rest, sorted(genres)] for title, (*rest, genres) in saved.items()} == {
+        "Lost in Lust": ["ep", 1, "wikipedia", ["Pop"]],                    # genre and type from Deezer
+        "My Own Fairytale": ["album", 0, "wikipedia", ["Electronic"]],      # "ambient" counts as Electronic
+        "Pylon": ["album", 0, "wikipedia", ["Alternative", "Pop", "Rock"]],  # Wikipedia's genres, mapped
+    }
+
+
+def test_new_album_not_on_deezer_gets_the_artists_usual_genre(app, monkeypatch, query):
+    fetch = fake_fetch(artist_albums={'artist:"Pabllo Vittar"': [
+        album("Pabllo Vittar", "111", genre_id=132), album("Pabllo Vittar", "Batidão", genre_id=132),
+        album("Pabllo Vittar", "Remix", genre_id=106), album("Someone Else", "X", genre_id=152)]})
+
+    run_import(app, monkeypatch, fetch)
+
+    assert query("""SELECT g.name FROM project p JOIN project_genre pg ON pg.project_id = p.id
+                    JOIN genre g ON g.id = pg.genre_id WHERE p.title = 'Lost in Lust'""") == [("Pop",)]
+
+
+def test_import_still_saves_when_deezer_is_down(app, monkeypatch, query):
+    result = run_import(app, monkeypatch, fake_fetch(fail_deezer=True))
+
+    assert result.exit_code == 0
+    assert "Saved 3 releases. Found 0 on Deezer" in result.output
+    assert len(query("SELECT * FROM project")) == 3
+
+
+def test_import_twice_updates_instead_of_duplicating(app, monkeypatch, query):
+    run_import(app, monkeypatch, fake_fetch())
+    run_import(app, monkeypatch, fake_fetch())
+
+    assert len(query("SELECT * FROM project")) == 3
+
+
+def test_wikipedia_failure_stops_the_import_and_changes_nothing(app, monkeypatch, query):
+    def fetch(url, params):
+        raise SourceError("couldn't read https://en.wikipedia.org/w/api.php: timed out")
+
+    result = run_import(app, monkeypatch, fetch)
+
+    assert result.exit_code != 0
+    assert "Import stopped" in result.output and "Nothing was changed." in result.output
+    assert query("SELECT * FROM project") == []
+
+
+def test_imported_releases_show_cover_link_and_credit(app, monkeypatch, client):
+    from conftest import sign_up
+    fetch = fake_fetch(deezer_albums={'artist:"Pabllo Vittar" album:"Lost in Lust"': [album("Pabllo Vittar", "Lost in Lust")]})
+    run_import(app, monkeypatch, fetch)
+    sign_up(client, "listener@example.com")
+
+    page = client.get("/releases").get_data(as_text=True)
+
+    assert 'src="https://cdn.example/c.jpg"' in page
+    assert 'href="https://www.deezer.com/album/' in page
+    assert "release-cover--blank" in page  # the two without a cover
+    assert "List of 2026 albums" in page and "CC BY-SA 4.0" in page
+
+
+# The artist's photo stands in until an album's cover is out.
+
+def photos(query):
+    return dict(query("""SELECT p.title, a.photo_url FROM project p JOIN artist a ON a.id = p.artist_id"""))
+
+
+def test_album_without_cover_gets_the_artists_photo(app, monkeypatch, query):
+    fetch = fake_fetch(deezer_albums={'artist:"Pabllo Vittar" album:"Lost in Lust"': [
+        album("Pabllo Vittar", "Lost in Lust", cover=None, photo="https://cdn.example/pabllo.jpg")]})
+
+    run_import(app, monkeypatch, fetch)
+
+    assert photos(query)["Lost in Lust"] == "https://cdn.example/pabllo.jpg"
+
+
+def test_album_not_on_deezer_gets_the_photo_from_other_albums(app, monkeypatch, query):
+    fetch = fake_fetch(artist_albums={'artist:"Klein"': [
+        album("Klein", "Old One", photo=BLANK_PHOTO), album("Klein", "Older One", photo="https://cdn.example/klein.jpg")]})
+
+    run_import(app, monkeypatch, fetch)
+
+    assert photos(query)["My Own Fairytale"] == "https://cdn.example/klein.jpg"
+
+
+def test_deezers_blank_photo_is_ignored(app, monkeypatch, query):
+    fetch = fake_fetch(artist_albums={'artist:"Klein"': [album("Klein", "Old One", photo=BLANK_PHOTO)]})
+
+    run_import(app, monkeypatch, fetch)
+
+    assert photos(query)["My Own Fairytale"] is None
+
+
+def test_page_prefers_cover_then_round_artist_photo_then_placeholder(app, monkeypatch, client):
+    from conftest import sign_up
+    fetch = fake_fetch(
+        deezer_albums={'artist:"Pabllo Vittar" album:"Lost in Lust"': [
+            album("Pabllo Vittar", "Lost in Lust", cover=None, photo="https://cdn.example/pabllo.jpg")],
+                       'artist:"Beabadoobee" album:"Pylon"': [
+            album("Beabadoobee", "Pylon", cover="https://cdn.example/pylon.jpg", photo="https://cdn.example/bea.jpg")]})
+    run_import(app, monkeypatch, fetch)
+    sign_up(client, "listener@example.com")
+
+    page = client.get("/releases").get_data(as_text=True)
+
+    assert 'release-cover release-cover--artist" src="https://cdn.example/pabllo.jpg"' in page
+    assert 'src="https://cdn.example/pylon.jpg"' in page and "bea.jpg" not in page
+    assert page.count("release-cover--blank") == 1  # Klein: no cover, no photo
+
+
+def test_existing_database_gets_the_photo_column(tmp_path):
+    import sqlite3
+    from album_tracker import create_app
+    path = tmp_path / "old.sqlite"
+    with sqlite3.connect(path) as conn:
+        conn.execute("CREATE TABLE artist (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE)")
+    conn.close()
+
+    create_app({"TESTING": True, "DATABASE": str(path), "SECRET_KEY": "x"})
+
+    with sqlite3.connect(path) as conn:
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(artist)")}
+    conn.close()
+    assert "photo_url" in columns

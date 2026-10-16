@@ -39,7 +39,7 @@
 
 | Story | Requirement | Why this order |
 |---|---|---|
-| US2 | Sign up and sign in with email and password | The front door of the MVP: every listener signs in before anything else. Saving writes per-user data, and writes need a gate. G4 lives here. |
+| US2 | Sign up and sign in with email and password, and reset a forgotten password by email (backlog US1 AC 6–10) | The front door of the MVP: every listener signs in before anything else. Saving writes per-user data, and writes need a gate. G4 lives here. |
 | US1 | View this week's new releases (Sun–Sat) across all genres, each showing title, artist, release date, genre | This the primary goal. Everything else filters or saves from this list. |
 | US3 | Filter this week's releases by genre; clear restores the full list | Filtering comes after the music projects are displayed. |
 | US4 | Save a project to a named list; no duplicates; blocked when signed out | This is also dependent on US2 and comes after a project of intrest has been found. |
@@ -57,6 +57,7 @@
 | **A week is Sun–Sat, in one time zone** | "This week" means Sunday 00:00 through Saturday 23:59 in a single, documented time zone. Every screen and job uses the same boundary. | US1, US5, US8 |
 | **Sign in comes first** | The app opens on sign in / sign up. Releases, filters, saving, lists and digest settings are available only after sign-in. If a session has ended, saving is blocked and the listener is sent back to sign in. | US2, US4 AC 4, MVP slice |
 | **Private means private** | A signed-in user can read or change only their own lists and settings. Passwords are stored hashed, never plain. | US2 AC 5 |
+| **Resetting a password reveals nothing** | A reset request gets the same response whether or not the email has an account. A reset link works once and expires after 1 hour. | US2 AC 6–10 |
 | **Empty and error states everywhere** | Every list has a defined empty state, and a filter that matches nothing has its own message instead of an error. Every form has a defined error message. | US1, US3, US6, US8 |
 | **Missing data never breaks a screen** | When a release, artist or metric is missing from the data source, the screen shows a fallback message and keeps working. A missing sort value sorts to the bottom. | US6 AC 3, US7 AC 4 |
 | **Data survives restarts** | Accounts and saved lists persist across app restarts. | US4 AC 1, G3 |
@@ -64,7 +65,7 @@
 
 ## 6 · The listener's path through the MVP
 
-1. **Sign in / sign up.** The first screen. Email + password. Wrong password → same page, one message, no session started. Email already registered → "An account with this email already exists." Success → New Releases. *(US2)*
+1. **Sign in / sign up.** The first screen. Email + password. Wrong password → same page, one message, no session started. Email already registered → "An account with this email already exists." Success → New Releases. Forgot the password → *Forgot your password?* sends a reset link to the email, and the link leads to a form for choosing a new password. Then the listener signs in again with the new one. *(US2)*
 2. **New Releases.** It lists this week's projects, and each shows title, artist, release date and genre. Empty week → "No new releases this week yet." *(US1)*
 3. **Filter by genre.** Pick one genre (for example, Pop) and the list narrows to that genre only. No matches → "No Pop releases this week." A visible *Clear* restores the full list. *(US3)*
 4. **Open a project.** Tap an entry to see its detail and a *Save* button. *(US1, US4)*
@@ -87,9 +88,19 @@ Later stories add: Artist.monthlyListeners and Project.preSaves (US7), Artist.de
 
 | Question | Why it matters | Resolve by |
 |---|---|---|
-| Which provider supplies release dates, genres, monthly listeners and pre-saves, and how complete is its coverage across genres? | Without a source there is no US1. | Record the choice in `docs/decisions/`. |
+| Which provider supplies release dates and genres, and how complete is its coverage across genres? | Without a source there is no US1. | Resolved in `docs/decisions/0005`: Wikipedia's list of albums, filled in from Deezer. Coverage is mostly notable, English-language releases. |
+| Where can monthly listeners and pre-saves come from? | US7 sorts by them, but none of the providers checked publish either. Spotify removed popularity and followers from its API in February 2026. | Choose a substitute measure (for example Deezer fans or Last.fm listeners) or rewrite US7 before building it. |
 | Which time zone defines the Sun–Sat week? | Releases often drop at midnight local time, so a release can land in different weeks depending on the zone. | Add to US1 acceptance criteria before Lab 5. |
-| What are the password complexity rules? | US2 acceptance criteria 1 depends on them and can't be tested until they're defined. | Add them to US2 acceptance criteria before Lab 5. |
+| What are the password complexity rules? | US2 acceptance criteria 1 depends on them and can't be tested until they're defined. | Resolved in `docs/decisions/0002`: at least 8 characters, with a letter and a number. |
+| Which email service sends password reset links? | Until one is chosen, reset emails are only printed in the app's terminal, so a real listener can't receive them. | Record the choice in `docs/decisions/` before the app is used by anyone else. |
 
+## 9 · Change log
+
+| Date | Change |
+|---|---|
+| 2026-09-27 | Version 1.0. |
+| 2026-10-01 | Added password reset to US2 (backlog US1 AC 6–10), the reset constraint in §5, step 1 of §6 and the email-service question in §8. Marked the password-rules question resolved. |
+| 2026-10-01 | Built US1 (New Releases). Until a provider is chosen, releases come from a CSV import or made-up demo data (decision 0004). Updated the provider question in §8. |
+| 2026-10-02 | Chose Wikipedia and Deezer for release data (decision 0005) and resolved that question in §8. Added an open question on where US7's monthly listeners and pre-saves can come from. |
 
 

@@ -1,0 +1,27 @@
+# Gaps list
+
+Corrections found while building and reviewing the prototype, sorted by why they happened. Story numbers are from `docs/backlog.md`.
+
+## Story was wrong
+
+- **US2.** The story and AC 1–3 say projects "released" this week, but I meant everything expected to drop this week, including Friday's albums when it's only Thursday.
+- **US2.** AC 4 says each entry shows its release date, but with 43 of 46 releases on Friday, "Fri Oct 9" repeated on every row.Grouping the list under one heading per day is closer to what I meant.
+- **US7.** It sorts by monthly listeners and pre-saves, but no provider we checked publishes either (Spotify removed popularity and followers from its API in February 2026). 
+- **US2, US4, US6 (MVP slice).** The Album Display screen asks for "a table of songs", but every story is about projects, not tracks. The prototype lists projects, which is what the stories actually ask for.
+
+## Story was silent
+
+- **US1.** No password rules were given, so the prototype chose at least 8 characters with a letter and a number (decision 0002).
+- **US1.** It doesn't say whether a wrong-password message may reveal that an email is registered. The prototype gives the same message for a wrong password and an unknown email.
+- **US1.** After a password reset, it doesn't say whether the user is signed in or sent back to sign in. The prototype sends them back to sign in with a "Password updated" message.
+- **US2.** It doesn't say which time zone the Sun–Sat week uses. The prototype uses America/New_York, so a midnight release can land in a different week elsewhere.
+- **US2.** The order of releases was never stated. The prototype sorts by release date, then title. US7 will need a different default if "most anticipated first" is the point.
+- **US2.** It doesn't say what to show when a project has no cover yet, which is most of them before release day. The prototype shows the album cover, then a round artist photo, then a record placeholder.
+- **US2.** It doesn't say what to show when a project has no genre. The prototype says "Genre not listed".
+
+## No story at all
+
+- Nothing covers getting release data into the app. The prototype added a weekly import from Wikipedia and Deezer, plus a CSV loader and made-up demo data.
+- Nothing covers keeping data fresh. Covers only appear on Deezer around release day, so the import has to run again later in the week. Nothing schedules that; US5 is the closest story.
+- Nothing covers listening. The job is "add songs to my playlist", but no story links a project to where it can be played. The prototype links each title to Deezer.
+- Nothing covers crediting the data source. Wikipedia's licence  requires attribution, so the prototype added a credit line.

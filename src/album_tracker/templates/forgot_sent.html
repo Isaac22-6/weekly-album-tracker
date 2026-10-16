@@ -1,0 +1,13 @@
+{% extends "_auth_page.html" %}
+
+{% block title %}Check your email{% endblock %}
+
+{% block form %}
+  <h2 id="form-heading">Check your email</h2>
+  <p class="panel-lead">
+    If <strong>{{ email }}</strong> has an account, we've sent it a link to reset the password. The link works once and expires in 1 hour.
+  </p>
+  <p class="panel-lead">No email? Check your spam folder, or <a href="{{ url_for('auth.forgot_password') }}">send another link</a>.</p>
+
+  <p class="switch"><a href="{{ url_for('auth.signin') }}">Back to sign in</a></p>
+{% endblock %}

@@ -1,0 +1,420 @@
+/* Weekly Album Tracker — riso gig-poster palette. Design notes: docs/design/prototype1/index.html */
+
+:root {
+  --paper: #f1f3f8;
+  --surface: #ffffff;
+  --ink: #181c55;
+  --ink-soft: #4f5689;
+  --line: #c9cee4;
+  --blue: #3346d3;
+  --blue-deep: #2433a8;
+  --on-blue: #ffffff;
+  --link: #3346d3;
+  --pink: #ff6fa8;
+  --on-pink: #181c55;
+  --sticker-blend: multiply;
+  --error: #b3124a;
+  --error-wash: #fce8ef;
+
+  --display: "Anybody", "Arial Narrow", system-ui, sans-serif;
+  --text: "Instrument Sans", system-ui, sans-serif;
+  --gutter: clamp(1rem, 4vw, 3rem);
+  --measure: 80rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #12153a;
+    --surface: #1b1f4d;
+    --ink: #eef0fb;
+    --ink-soft: #aeb4da;
+    --line: #353a73;
+    --blue: #7383ff;
+    --blue-deep: #93a0ff;
+    --on-blue: #0e1133;
+    --link: #a3adff;
+    --pink: #ff7db3;
+    --sticker-blend: normal;
+    --error: #ff8fb1;
+    --error-wash: #3a1631;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1.0625rem/1.55 var(--text);
+}
+
+a { color: var(--link); text-underline-offset: 0.2em; text-decoration-thickness: 0.08em; }
+a:hover { text-decoration-thickness: 0.14em; }
+
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 4px; }
+
+abbr[title] { text-decoration: none; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.skip-link { position: absolute; left: var(--gutter); top: -3rem; padding: 0.5rem 0.75rem;
+  background: var(--surface); color: var(--ink); z-index: 10; }
+.skip-link:focus { top: 0.5rem; }
+
+/* ---------- Header ---------- */
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 2rem;
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 1.25rem var(--gutter);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--ink);
+  text-decoration: none;
+  font-family: var(--display);
+  font-stretch: 85%;
+  font-weight: 760;
+  font-size: 1.125rem;
+  letter-spacing: 0.005em;
+}
+
+.wordmark-disc { width: 1.5rem; height: 1.5rem; flex: none; }
+.wordmark-disc circle:first-child { fill: var(--pink); }
+.wordmark-disc circle:last-child { fill: var(--paper); }
+
+.site-nav { display: flex; gap: 1.25rem; }
+.site-nav a { color: var(--ink); text-decoration: none; font-weight: 550; padding: 0.25rem 0; border-bottom: 2px solid transparent; }
+.site-nav a:hover { border-bottom-color: var(--line); }
+.site-nav a[aria-current="page"] { border-bottom-color: var(--pink); }
+
+.account { display: flex; align-items: center; gap: 1rem; margin-left: auto; font-size: 0.9375rem; }
+.account form { margin: 0; }
+.account-email { color: var(--ink-soft); overflow-wrap: anywhere; }
+
+.text-button {
+  appearance: none; border: 0; background: none; padding: 0.25rem 0;
+  font: inherit; font-weight: 600; color: var(--link); cursor: pointer;
+  text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 0.08em;
+}
+
+/* ---------- Page frame ---------- */
+
+main {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: clamp(1rem, 4vw, 3rem) var(--gutter) 5rem;
+}
+
+/* ---------- The week: the one loud thing ---------- */
+
+.week-range {
+  margin: 0 0 clamp(1.5rem, 3vw, 2.5rem);
+  font-family: var(--display);
+  font-stretch: 135%;
+  font-weight: 820;
+  font-size: clamp(3rem, 8.4vw, 6.75rem);
+  line-height: 0.92;
+  letter-spacing: -0.025em;
+}
+.week-range-start, .week-range-end { display: block; }
+.week-range-end { padding-left: 0.04em; }
+
+.week-range--compact { font-size: clamp(2.25rem, 5.5vw, 4.25rem); }
+.week-range--compact .week-range-start,
+.week-range--compact .week-range-end { display: inline; white-space: nowrap; }
+
+.week {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 3px solid var(--ink);
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  min-height: 9rem;
+  padding: 0.7rem 0.6rem 0.85rem;
+  border-left: 1px solid var(--line);
+}
+.day:first-child { border-left: 0; }
+
+.day-name { font-size: 0.9375rem; color: var(--ink-soft); }
+
+.day-num {
+  position: relative;
+  z-index: 0;
+  align-self: flex-start;
+  margin-top: 0.95rem;
+  font-family: var(--display);
+  font-stretch: 100%;
+  font-weight: 720;
+  font-size: clamp(1.625rem, 3.6vw, 2.625rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-note { margin-top: auto; padding-top: 0.75rem; font-size: 0.8125rem; font-weight: 650; line-height: 1.2; }
+
+.is-release-day { background: var(--blue); color: var(--on-blue); border-left-color: var(--blue); }
+.is-release-day + .day { border-left-color: var(--blue); }
+.is-release-day .day-name { color: inherit; }
+
+/* Today's sticker, overprinted like a second riso ink. */
+.is-today .day-num { color: var(--on-pink); }
+.is-today .day-num::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 50%;
+  background: var(--pink);
+  mix-blend-mode: var(--sticker-blend);
+  transform: translate(-50%, -50%) rotate(-8deg);
+  animation: stamp 520ms cubic-bezier(0.2, 1.4, 0.4, 1) 200ms both;
+}
+
+@keyframes stamp {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(1.8) rotate(-30deg); }
+  to   { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-8deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-today .day-num::before { animation: none; }
+}
+
+/* ---------- Sign in / sign up ---------- */
+
+.front {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(19rem, 4fr);
+  gap: clamp(2rem, 5vw, 4.5rem);
+  align-items: start;
+}
+
+.front-pitch { max-width: 36ch; margin: 1.75rem 0 0; font-size: 1.1875rem; line-height: 1.5; }
+
+.panel {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: clamp(1.5rem, 3vw, 2.25rem);
+}
+
+.panel h2 {
+  margin: 0 0 1.5rem;
+  font-weight: 700;
+  font-size: 1.625rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.panel form { margin: 0; }
+
+.field { display: grid; gap: 0.4rem; margin-bottom: 1.25rem; }
+
+label { font-weight: 620; font-size: 0.9375rem; }
+
+.field input {
+  width: 100%;
+  padding: 0.7rem 0.85rem;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+}
+input:focus-visible { outline-offset: 2px; }
+
+/* Show / hide sits inside the right end of the password box. */
+.password-box { position: relative; }
+.password-box input { padding-right: 5rem; }
+.reveal {
+  position: absolute;
+  top: 50%;
+  right: 0.3rem;
+  transform: translateY(-50%);
+  min-width: 4rem;
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--link);
+  font: 650 0.9375rem/1 var(--text);
+  cursor: pointer;
+}
+.reveal:hover { background: var(--paper); }
+.reveal[aria-pressed="true"] { color: var(--ink); }
+.reveal[hidden] { display: none; }
+
+.hint { margin: 0; font-size: 0.875rem; color: var(--ink-soft); }
+
+.button {
+  appearance: none;
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.95rem 1.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--blue);
+  color: var(--on-blue);
+  font: 650 1.0625rem/1 var(--text);
+  cursor: pointer;
+}
+.button:hover { background: var(--blue-deep); }
+.button:active { transform: translateY(1px); }
+
+.alert {
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--error);
+  border-radius: 0 6px 6px 0;
+  background: var(--error-wash);
+  font-size: 0.9375rem;
+}
+
+.notice {
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--blue);
+  border-radius: 0 6px 6px 0;
+  background: var(--paper);
+  font-size: 0.9375rem;
+}
+
+.panel-lead { margin: -0.75rem 0 1.5rem; color: var(--ink-soft); }
+.panel-lead + .panel-lead { margin-top: 0; }
+.panel-lead strong { color: var(--ink); font-weight: 650; overflow-wrap: anywhere; }
+
+.label-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 1rem; }
+.small-link { font-size: 0.875rem; font-weight: 550; }
+
+a.button { display: block; text-align: center; text-decoration: none; }
+
+.switch { margin: 1.5rem 0 0; font-size: 0.9375rem; color: var(--ink-soft); }
+
+/* ---------- Signed-in pages ---------- */
+
+.page-head { margin-bottom: 3rem; }
+
+.page-title {
+  margin: 0;
+  font-family: var(--display);
+  font-stretch: 135%;
+  font-weight: 820;
+  font-size: clamp(2.25rem, 5.5vw, 4.25rem);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+}
+
+.empty { max-width: 40rem; }
+.empty h2 { margin: 0 0 0.5rem; font-weight: 700; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.01em; }
+.empty p { margin: 0 0 0.75rem; color: var(--ink-soft); }
+.empty p a { font-weight: 600; }
+
+/* ---------- This week's releases ---------- */
+
+.day-count { margin-top: 0.55rem; font-size: 0.8125rem; color: var(--ink-soft); }
+.is-release-day .day-count { color: inherit; }
+
+.week-upcoming { margin: -0.75rem 0 1rem; color: var(--ink-soft); }
+.week-summary { margin: 0 0 1rem; font-size: 1.125rem; font-weight: 650; line-height: 1.3; }
+
+.releases { list-style: none; margin: 0; padding: 0; border-top: 3px solid var(--ink); }
+
+.release {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 0.25rem 1.5rem;
+  align-items: center;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.release-date { display: grid; line-height: 1.1; }
+.release-weekday { font-size: 0.875rem; color: var(--ink-soft); }
+.release-day {
+  font-family: var(--display);
+  font-stretch: 100%;
+  font-weight: 720;
+  font-size: 1.375rem;
+  font-variant-numeric: tabular-nums;
+}
+.is-friday .release-day { color: var(--blue); }
+.is-today .release-weekday::after {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-left: 0.4em;
+  border-radius: 50%;
+  background: var(--pink);
+}
+
+.release-main { display: flex; align-items: center; gap: 1rem; min-width: 0; }
+.release-main > div { min-width: 0; }
+
+.release-cover { flex: none; width: 3.5rem; height: 3.5rem; border-radius: 4px; object-fit: cover; background: var(--line); }
+.release-cover--artist { border-radius: 50%; }
+/* No cover or photo: a record in its sleeve, in the poster's two inks. */
+.release-cover--blank {
+  background:
+    radial-gradient(circle at 50% 50%, var(--paper) 0 9%, var(--pink) 9.5% 22%, var(--ink) 22.5% 46%, transparent 46.5%),
+    var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.release-title { margin: 0; font-size: 1.25rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
+.release-title a { color: inherit; text-decoration: none; }
+.release-title a:hover { text-decoration: underline; text-decoration-thickness: 0.08em; text-underline-offset: 0.18em; }
+
+.credit { max-width: 60ch; margin: 1.5rem 0 0; font-size: 0.8125rem; color: var(--ink-soft); }
+.release-artist { margin: 0.15rem 0 0; color: var(--ink-soft); }
+
+.release-meta { display: grid; margin: 0; font-size: 0.9375rem; line-height: 1.35; }
+.release-type { font-weight: 650; }
+.release-genres { color: var(--ink-soft); }
+
+.lists { list-style: none; margin: 0; padding: 0; max-width: 40rem; border-top: 3px solid var(--ink); }
+.lists li { padding: 1rem 0; border-bottom: 1px solid var(--line); font-weight: 600; font-size: 1.125rem; }
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 60rem) {
+  .front { grid-template-columns: minmax(0, 1fr); }
+  .panel { max-width: 32rem; }
+}
+
+@media (max-width: 34rem) {
+  .day { min-height: 6.75rem; padding: 0.5rem 0.2rem 0.6rem; align-items: center; text-align: center; }
+  .day-num { align-self: center; }
+  .day-name { font-size: 0.8125rem; }
+  .day-note { font-size: 0.6875rem; }
+  .account { margin-left: 0; width: 100%; justify-content: space-between; }
+  .day-count { font-size: 0.6875rem; }
+  .release { grid-template-columns: 4.25rem minmax(0, 1fr); column-gap: 1rem; }
+  .release-meta { grid-column: 2; margin-top: 0.4rem; }
+  .release-day { font-size: 1.125rem; }
+  .release-cover { width: 2.75rem; height: 2.75rem; }
+  .release-main { gap: 0.75rem; }
+}
