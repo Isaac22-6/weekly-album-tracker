@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}{{ artist.name }}{% endblock %}
+
+{% block content %}
+  <p class="back"><a href="{{ url_for('views.releases') }}"><span aria-hidden="true">‹ </span>This week's releases</a></p>
+
+  <article class="artist" aria-labelledby="artist-name">
+    <div class="artist-art">
+      {% if artist.photo_url %}
+        <img class="project-cover release-cover--artist" src="{{ artist.photo_url }}" alt="{{ artist.name }}" width="240" height="240">
+      {% else %}
+        <span class="project-cover release-cover--blank" aria-hidden="true"></span>
+      {% endif %}
+    </div>
+
+    <div class="artist-info">
+      <h1 class="project-title" id="artist-name">{{ artist.name }}</h1>
+
+      {% if artist.description %}
+        <p class="artist-description">{{ artist.description }}</p>
+        {% if artist.description_url %}
+          <p class="credit">From <a href="{{ artist.description_url }}">Wikipedia</a>, shared under
+            <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+        {% endif %}
+      {% else %}
+        <p class="artist-description about-text--missing">We don't have a description of {{ artist.name }} yet.</p>
+      {% endif %}
+
+      <section class="discography" aria-labelledby="discography-heading">
+        <h2 class="discography-heading" id="discography-heading">Discography</h2>
+        {% if past %}
+          <ul class="discography-list">
+            {% for release in past %}
+              <li class="discography-item">
+                <span class="discography-title">{{ release.title }}</span>
+                <span class="discography-meta">{{ release.type_label }} · {{ release.release_date.year }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="saved-list-empty">This is their debut release.</p>
+        {% endif %}
+      </section>
+    </div>
+  </article>
+{% endblock %}

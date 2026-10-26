@@ -58,12 +58,18 @@ SECTIONS = {"parse": {"sections": [{"line": "September", "index": "12"}, {"line"
 WEEK = week.week_of(date(2026, 10, 1))  # Sun Sep 27 – Sat Oct 3
 
 
-def fake_fetch(deezer_albums=None, artist_albums=None, fail_deezer=False):
+def fake_fetch(deezer_albums=None, artist_albums=None, fail_deezer=False, summaries=None, discographies=None,
+               deezer_artists=None):
     """A stand-in for fetch_json, answering like Wikipedia and Deezer do."""
     calls = []
 
     def fetch(url, params):
         calls.append((url, params))
+        if url.startswith(sources.WIKIPEDIA_SUMMARY):
+            name = url.removeprefix(sources.WIKIPEDIA_SUMMARY)
+            if name not in (summaries or {}):
+                raise SourceError(f"couldn't read {url}: HTTP Error 404: Not Found")
+            return summaries[name]
         if "wikipedia" in url:
             if params["prop"] == "sections":
                 return SECTIONS
@@ -77,6 +83,10 @@ def fake_fetch(deezer_albums=None, artist_albums=None, fail_deezer=False):
             return {"data": (artist_albums or {}).get(query, [])}
         if "/genre/" in url:
             return {"name": {"132": "Pop", "106": "Electro", "152": "Rock"}[url.rsplit("/", 1)[1]]}
+        if url.endswith("/albums") and "/artist/" in url:
+            return {"data": (discographies or {}).get(int(url.split("/")[-2]), [])}
+        if url.endswith("/search/artist"):
+            return {"data": (deezer_artists or {}).get(params["q"], [])}
         raise AssertionError(f"unexpected request {url}")
 
     fetch.calls = calls
@@ -86,8 +96,9 @@ def fake_fetch(deezer_albums=None, artist_albums=None, fail_deezer=False):
 BLANK_PHOTO = "https://cdn-images.dzcdn.net/images/artist//250x250-000000-80-0-0.jpg"  # Deezer's "no photo"
 
 
-def album(artist, title, genre_id=132, record_type="album", cover="https://cdn.example/c.jpg", photo=None):
-    return {"artist": {"name": artist, "picture_medium": photo}, "title": title, "genre_id": genre_id,
+def album(artist, title, genre_id=132, record_type="album", cover="https://cdn.example/c.jpg", photo=None,
+          artist_id=None):
+    return {"artist": {"name": artist, "picture_medium": photo, "id": artist_id}, "title": title, "genre_id": genre_id,
             "record_type": record_type, "cover_medium": cover,
             "link": f"https://www.deezer.com/album/{abs(hash(title)) % 1000}"}
 
@@ -127,8 +138,37 @@ def test_missing_wikipedia_page_is_an_error():
     def fetch(url, params):
         return {"error": {"code": "missingtitle"}}
 
-    with pytest.raises(SourceError, match="no page called List_of_2026_albums"):
+    with pytest.raises(SourceError, match="no September 2026 section in List_of_2026_albums_"):
         sources.wikipedia_listings(WEEK, fetch)
+
+
+def test_wikipedia_listings_read_the_half_year_page_after_a_split():
+    # The year's page only links to the two halves; neither has month sections of its own there.
+    pages = []
+
+    def fetch(url, params):
+        pages.append(params["page"])
+        if params["page"] == "List_of_2026_albums_(July–December)":
+            return fake_fetch()(url, params)
+        if params["page"] == "List_of_2026_albums":
+            return {"parse": {"sections": []}}
+        return {"error": {"code": "missingtitle"}}
+
+    listings = sources.wikipedia_listings(WEEK, fetch)
+
+    assert [l.title for l in listings] == ["My Own Fairytale", "Lost in Lust", "Pylon"]
+    assert pages.count("List_of_2026_albums_(July–December)") == 3  # sections once, then two months
+
+
+def test_wikipedia_listings_fall_back_to_the_whole_year_page():
+    def fetch(url, params):
+        if params["page"] == "List_of_2026_albums":
+            return fake_fetch()(url, params)
+        return {"error": {"code": "missingtitle"}}
+
+    listings = sources.wikipedia_listings(WEEK, fetch)
+
+    assert [l.title for l in listings] == ["My Own Fairytale", "Lost in Lust", "Pylon"]
 
 
 # One set of broad genres for every source.
@@ -294,3 +334,82 @@ def test_existing_database_gets_the_photo_column(tmp_path):
         columns = {row[1] for row in conn.execute("PRAGMA table_info(artist)")}
     conn.close()
     assert "photo_url" in columns
+
+
+# Artist profiles (backlog US6): Wikipedia's summary and Deezer's back catalogue.
+
+def summary(text, kind="standard", page="https://en.wikipedia.org/wiki/Pabllo_Vittar"):
+    return {"type": kind, "extract": text, "content_urls": {"desktop": {"page": page}}}
+
+
+def test_wikipedia_summary_found():
+    fetch = fake_fetch(summaries={"Pabllo_Vittar": summary("Pabllo Vittar is a Brazilian singer.")})
+
+    assert sources.wikipedia_summary("Pabllo Vittar", fetch) == (
+        "Pabllo Vittar is a Brazilian singer.", "https://en.wikipedia.org/wiki/Pabllo_Vittar")
+
+
+def test_wikipedia_summary_skips_missing_and_disambiguation_pages():
+    fetch = fake_fetch(summaries={"Klein": summary("Klein may refer to:", kind="disambiguation")})
+
+    assert sources.wikipedia_summary("Klein", fetch) is None
+    assert sources.wikipedia_summary("Nobody Here", fetch) is None
+
+
+def test_deezer_discography_keeps_albums_and_eps():
+    fetch = fake_fetch(discographies={7: [
+        {"title": "111", "record_type": "album", "release_date": "2020-03-20"},
+        {"title": "Batidão", "record_type": "ep", "release_date": "2021-05-07"},
+        {"title": "A Single", "record_type": "single", "release_date": "2022-01-01"},
+        {"title": "No Date", "record_type": "album", "release_date": ""},
+    ]})
+
+    past = sources.deezer_discography(7, fetch)
+
+    assert [(p.title, p.type, p.release_date) for p in past] == [
+        ("111", "album", date(2020, 3, 20)), ("Batidão", "ep", date(2021, 5, 7))]
+
+
+def test_import_saves_artist_profiles(app, monkeypatch, query):
+    fetch = fake_fetch(
+        deezer_albums={'artist:"Pabllo Vittar" album:"Lost in Lust"': [
+            album("Pabllo Vittar", "Lost in Lust", artist_id=7)]},
+        summaries={"Pabllo_Vittar": summary("Pabllo Vittar is a Brazilian singer.")},
+        discographies={7: [{"title": "111", "record_type": "album", "release_date": "2020-03-20"}]})
+
+    run_import(app, monkeypatch, fetch)
+
+    assert query("""SELECT name, description, deezer_id FROM artist WHERE name = 'Pabllo Vittar'""") == [
+        ("Pabllo Vittar", "Pabllo Vittar is a Brazilian singer.", 7)]
+    assert query("SELECT title, type, release_date FROM artist_release") == [("111", "album", "2020-03-20")]
+    # Artists with no page are still marked as looked up, so the next import doesn't ask again.
+    assert query("SELECT count(*) FROM artist WHERE profile_checked_at IS NULL") == [(0,)]
+
+
+def test_import_looks_up_each_artist_once(app, monkeypatch):
+    first, second = fake_fetch(), fake_fetch()
+    run_import(app, monkeypatch, first)
+    run_import(app, monkeypatch, second)
+
+    assert sum(url.startswith(sources.WIKIPEDIA_SUMMARY) for url, _ in first.calls) == 3
+    assert not any(url.startswith(sources.WIKIPEDIA_SUMMARY) for url, _ in second.calls)
+
+
+def test_import_artists_fills_in_artists_already_saved(app, monkeypatch, query):
+    from album_tracker.db import get_db
+    from album_tracker.releases import save_release
+    with app.app_context():
+        db = get_db()
+        with db:
+            save_release(db, "Lost in Lust", "Pabllo Vittar", "album", date(2026, 10, 1), ["Pop"])
+    monkeypatch.setattr(sources, "fetch_json", fake_fetch(
+        deezer_artists={'artist:"Pabllo Vittar"': [{"id": 7, "name": "Pabllo Vittar"}]},
+        summaries={"Pabllo_Vittar": summary("Pabllo Vittar is a Brazilian singer.")},
+        discographies={7: [{"title": "111", "record_type": "album", "release_date": "2020-03-20"}]}))
+    monkeypatch.setattr(sources.time, "sleep", lambda seconds: None)
+
+    result = app.test_cli_runner().invoke(args=["import-artists"])
+
+    assert "Looked up 1 artist." in result.output
+    assert query("SELECT description, deezer_id FROM artist") == [("Pabllo Vittar is a Brazilian singer.", 7)]
+    assert query("SELECT title FROM artist_release") == [("111",)]

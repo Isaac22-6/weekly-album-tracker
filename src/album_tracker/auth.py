@@ -22,6 +22,7 @@ WEAK_PASSWORD = "Choose a stronger password. Use at least 8 characters, with a l
 EMAIL_TAKEN = "An account with this email already exists."
 NO_MATCH = "That email and password don't match an account. Check them and try again."
 PASSWORD_RESET = "Password updated. Sign in with your new password."
+SIGN_IN_TO_SAVE = "Sign in to save projects to your lists."
 
 
 def normalize_email(raw: str) -> str:
@@ -47,6 +48,7 @@ def login_required(view):
             return redirect(url_for("auth.signin"))
         return view(**kwargs)
 
+    wrapped.needs_sign_in = True
     return wrapped
 
 
@@ -55,14 +57,19 @@ def init_app(app):
 
     @app.before_request
     def check_csrf_and_load_user():
+        user_id = session.get("user_id")
+        g.user = None if user_id is None else get_db().execute(
+            "SELECT id, email FROM user WHERE id = ?", (user_id,)).fetchone()
         if request.method == "POST":
+            # A signed-out save goes to sign in rather than "form expired" (backlog US4 AC 4).
+            view = current_app.view_functions.get(request.endpoint)
+            if g.user is None and getattr(view, "needs_sign_in", False):
+                flash(SIGN_IN_TO_SAVE)
+                return redirect(url_for("auth.signin"))
             sent = request.form.get("csrf_token", "").encode()
             expected = session.get("csrf_token", "").encode()
             if not expected or not secrets.compare_digest(sent, expected):
                 abort(400)
-        user_id = session.get("user_id")
-        g.user = None if user_id is None else get_db().execute(
-            "SELECT id, email FROM user WHERE id = ?", (user_id,)).fetchone()
 
     @app.errorhandler(400)
     def expired_form(error):

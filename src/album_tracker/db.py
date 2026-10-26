@@ -13,6 +13,10 @@ ADDED_COLUMNS = [
     ("project", "link_url", "TEXT"),
     ("project", "source", "TEXT NOT NULL DEFAULT 'csv'"),
     ("artist", "photo_url", "TEXT"),
+    ("artist", "description", "TEXT"),
+    ("artist", "description_url", "TEXT"),
+    ("artist", "deezer_id", "INTEGER"),
+    ("artist", "profile_checked_at", "TEXT"),
 ]
 
 

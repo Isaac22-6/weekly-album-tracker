@@ -4,6 +4,9 @@ Wikipedia's "List of <year> albums" gives the release date, artist, album and, o
 Deezer fills in a missing genre (from the album, or else from the artist's other albums)
 and adds the type (album or EP), a cover, the artist's photo and a link.
 Both are free and need no key. Network calls go through `fetch_json`, so tests can replace it.
+
+Each new artist also gets a profile (backlog US6): the summary of their Wikipedia page, if there is
+one, and their earlier albums and EPs from Deezer.
 """
 
 import html
@@ -22,9 +25,10 @@ from flask.cli import with_appcontext
 from . import week
 from .db import get_db
 from .genres import broad_genres
-from .releases import save_release
+from .releases import PastRelease, save_artist_profile, save_release
 
 WIKIPEDIA_API = "https://en.wikipedia.org/w/api.php"
+WIKIPEDIA_SUMMARY = "https://en.wikipedia.org/api/rest_v1/page/summary/"
 DEEZER_API = "https://api.deezer.com"
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August",
           "September", "October", "November", "December"]
@@ -41,7 +45,8 @@ def user_agent() -> str:
 
 
 def fetch_json(url: str, params: dict) -> dict:
-    request = urllib.request.Request(f"{url}?{urllib.parse.urlencode(params)}",
+    query = f"?{urllib.parse.urlencode(params)}" if params else ""
+    request = urllib.request.Request(f"{url}{query}",
                                      headers={"User-Agent": user_agent()})
     try:
         with urllib.request.urlopen(request, timeout=20) as response:
@@ -144,25 +149,53 @@ def parse_month(wikitext: str, year: int) -> list[Listing]:
     return listings
 
 
+def wikipedia_pages(year: int, month: int) -> list[str]:
+    """Pages that may hold a month's listings, most likely first.
+
+    Once a year's list grows long, Wikipedia splits it into two half-year pages and
+    leaves `List_of_<year>_albums` as a page linking to them.
+    """
+    half = "January–June" if month <= 6 else "July–December"
+    return [f"List_of_{year}_albums_({half})", f"List_of_{year}_albums"]
+
+
 def wikipedia_listings(days: list[date], fetch=None) -> list[Listing]:
     """Listings dated within `days`, from each month section those days fall in."""
     fetch = fetch or fetch_json
+    section_indexes = {}  # page -> {heading: section index}, or None when there's no such page
+
+    def sections_of(page):
+        if page not in section_indexes:
+            found = fetch(WIKIPEDIA_API, {"action": "parse", "page": page, "prop": "sections",
+                                          "format": "json", "formatversion": 2})
+            section_indexes[page] = ({s["line"]: s["index"] for s in found["parse"]["sections"]}
+                                     if "parse" in found else None)
+        return section_indexes[page]
+
     listings = []
-    for year in sorted({d.year for d in days}):
-        page = f"List_of_{year}_albums"
-        sections = fetch(WIKIPEDIA_API, {"action": "parse", "page": page, "prop": "sections",
-                                         "format": "json", "formatversion": 2})
-        if "parse" not in sections:
-            raise SourceError(f"Wikipedia has no page called {page}")
-        index = {s["line"]: s["index"] for s in sections["parse"]["sections"]}
-        for month in sorted({d.month for d in days if d.year == year}):
-            name = MONTHS[month - 1]
-            if name not in index:
-                raise SourceError(f"{page} has no {name} section")
-            text = fetch(WIKIPEDIA_API, {"action": "parse", "page": page, "prop": "wikitext",
-                                         "section": index[name], "format": "json", "formatversion": 2})
-            listings.extend(parse_month(text["parse"]["wikitext"], year))
+    for year, month in sorted({(d.year, d.month) for d in days}):
+        name, pages = MONTHS[month - 1], wikipedia_pages(year, month)
+        page = next((p for p in pages if name in (sections_of(p) or {})), None)
+        if page is None:
+            raise SourceError(f"Wikipedia has no {name} {year} section in {' or '.join(pages)}")
+        text = fetch(WIKIPEDIA_API, {"action": "parse", "page": page, "prop": "wikitext",
+                                     "section": section_indexes[page][name], "format": "json",
+                                     "formatversion": 2})
+        listings.extend(parse_month(text["parse"]["wikitext"], year))
     return [listing for listing in listings if listing.release_date in days]
+
+
+def wikipedia_summary(artist: str, fetch=None) -> tuple[str, str] | None:
+    """(summary, page url) of the artist's Wikipedia page, or None if there's no clear match."""
+    fetch = fetch or fetch_json
+    try:
+        page = fetch(WIKIPEDIA_SUMMARY + urllib.parse.quote(artist.replace(" ", "_"), safe=""), {})
+    except SourceError:
+        return None  # most often a 404: no page by that name
+    extract = (page.get("extract") or "").strip()
+    if page.get("type") != "standard" or not extract:
+        return None  # a disambiguation page, or nothing to show
+    return extract, page.get("content_urls", {}).get("desktop", {}).get("page")
 
 
 # ---------- Deezer ----------
@@ -174,12 +207,14 @@ class DeezerMatch:
     cover_url: str | None
     link_url: str | None
     artist_photo_url: str | None = None
+    artist_id: int | None = None
 
 
 @dataclass
 class DeezerArtist:
     genre: str | None
     photo_url: str | None
+    artist_id: int | None = None
 
 
 def _artist_photo(album: dict) -> str | None:
@@ -205,7 +240,8 @@ def deezer_match(listing: Listing, fetch=None, genre_names=None) -> DeezerMatch 
             if album.get("genre_id", -1) > 0:
                 genre = _deezer_genre(album["genre_id"], fetch, genre_names if genre_names is not None else {})
             return DeezerMatch("ep" if album.get("record_type") == "ep" else "album",
-                               genre, album.get("cover_medium"), album.get("link"), _artist_photo(album))
+                               genre, album.get("cover_medium"), album.get("link"), _artist_photo(album),
+                               album.get("artist", {}).get("id"))
     return None
 
 
@@ -223,7 +259,48 @@ def deezer_artist(artist: str, fetch=None, genre_names=None) -> DeezerArtist | N
         most_common = max(set(ids), key=ids.count)
         genre = _deezer_genre(most_common, fetch, genre_names if genre_names is not None else {})
     photo = next((url for url in map(_artist_photo, albums) if url), None)
-    return DeezerArtist(genre, photo)
+    return DeezerArtist(genre, photo, albums[0].get("artist", {}).get("id"))
+
+
+def deezer_artist_id(artist: str, fetch=None) -> int | None:
+    """The Deezer id of the artist with exactly this name, for artists imported before ids were kept."""
+    fetch = fetch or fetch_json
+    found = fetch(f"{DEEZER_API}/search/artist", {"q": f'artist:"{artist}"', "limit": 5})
+    return next((a["id"] for a in found.get("data", []) if _simple(a.get("name", "")) == _simple(artist)), None)
+
+
+def deezer_discography(deezer_artist_id: int, fetch=None) -> list[PastRelease]:
+    """The artist's albums and EPs on Deezer. Singles and compilations are left out."""
+    fetch = fetch or fetch_json
+    found = fetch(f"{DEEZER_API}/artist/{deezer_artist_id}/albums", {"limit": 100})
+    past = {}
+    for album in found.get("data", []):
+        kind = album.get("record_type")
+        try:
+            released = date.fromisoformat(album.get("release_date", ""))
+        except ValueError:
+            continue
+        if kind in {"album", "ep"} and album.get("title"):
+            past.setdefault(album["title"], PastRelease(album["title"], kind, released, album.get("cover_medium")))
+    return list(past.values())
+
+
+def fill_artist_profile(db, artist: str, deezer_id: int | None, fetch=None) -> None:
+    """Look up the artist's description and discography, and save whatever turns up."""
+    fetch = fetch or fetch_json
+    summary = wikipedia_summary(artist, fetch)
+    past = []
+    if deezer_id:
+        try:
+            past = deezer_discography(deezer_id, fetch)
+        except SourceError:
+            pass  # the description alone is still worth keeping
+    save_artist_profile(db, artist, *(summary or (None, None)), past=past, deezer_id=deezer_id)
+
+
+def needs_profile(db, artist: str) -> bool:
+    row = db.execute("SELECT profile_checked_at FROM artist WHERE name = ?", (artist,)).fetchone()
+    return row is None or row["profile_checked_at"] is None
 
 
 def _deezer_genre(genre_id: int, fetch, cache: dict) -> str | None:
@@ -261,7 +338,27 @@ def import_week(days: list[date], fetch=None, pause: float = 0.15) -> tuple[int,
                          link_url=match.link_url if match else None,
                          artist_photo_url=(match and match.artist_photo_url) or (artist and artist.photo_url),
                          source="wikipedia")
+            if needs_profile(db, listing.artist):
+                artist_id = (match and match.artist_id) or (artist and artist.artist_id)
+                fill_artist_profile(db, listing.artist, artist_id, fetch)
+                time.sleep(pause)
     return len(listings), matched
+
+
+def import_artist_profiles(fetch=None, pause: float = 0.15) -> int:
+    """Fill in profiles for saved artists who don't have one yet. Returns how many were looked up."""
+    fetch = fetch or fetch_json
+    db = get_db()
+    names = [row["name"] for row in db.execute("SELECT name FROM artist WHERE profile_checked_at IS NULL")]
+    with db:
+        for name in names:
+            try:
+                deezer_id = deezer_artist_id(name, fetch)
+            except SourceError:
+                deezer_id = None
+            fill_artist_profile(db, name, deezer_id, fetch)
+            time.sleep(pause)
+    return len(names)
 
 
 @click.command("import-releases")
@@ -279,5 +376,14 @@ def import_releases_command(week_of):
     click.echo(f"Saved {saved} release{'s' * (saved != 1)}. Found {matched} on Deezer for covers and links.")
 
 
+@click.command("import-artists")
+@with_appcontext
+def import_artists_command():
+    """Look up a description and discography for artists that don't have one yet."""
+    looked_up = import_artist_profiles()
+    click.echo(f"Looked up {looked_up} artist{'s' * (looked_up != 1)}.")
+
+
 def init_app(app):
     app.cli.add_command(import_releases_command)
+    app.cli.add_command(import_artists_command)

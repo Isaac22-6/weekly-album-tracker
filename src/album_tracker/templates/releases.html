@@ -35,11 +35,7 @@
               {% endif %}
               <div>
                 <h3 class="release-title">
-                  {% if project.link_url %}
-                    <a href="{{ project.link_url }}" rel="noopener" target="_blank">{{ project.title }}<span class="visually-hidden"> (opens on Deezer)</span></a>
-                  {% else %}
-                    {{ project.title }}
-                  {% endif %}
+                  <a href="{{ url_for('views.project', project_id=project.id) }}">{{ project.title }}</a>
                 </h3>
                 <p class="release-artist">{{ project.artist }}</p>
               </div>
@@ -47,6 +43,9 @@
             <p class="release-meta">
               <span class="release-type">{{ project.type_label }}</span>
               <span class="release-genres">{{ project.genres | join(", ") if project.genres else "Genre not listed" }}</span>
+              {% if project.link_url %}
+                <a class="release-listen" href="{{ project.link_url }}" rel="noopener" target="_blank">Listen<span class="visually-hidden"> to {{ project.title }} on Deezer (opens in a new tab)</span></a>
+              {% endif %}
             </p>
           </li>
         {% endfor %}

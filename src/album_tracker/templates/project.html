@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}{{ project.title }}{% endblock %}
+
+{% block content %}
+  <p class="back"><a href="{{ url_for('views.releases') }}"><span aria-hidden="true">‹ </span>This week's releases</a></p>
+
+  <article class="project{% if project.release_date.weekday() == FRIDAY %} is-friday{% endif %}" aria-labelledby="project-title">
+    <div class="project-art">
+      {% if project.cover_url %}
+        <img class="project-cover" src="{{ project.cover_url }}" alt="Cover of {{ project.title }}" width="320" height="320">
+      {% elif project.artist_photo_url %}
+        <img class="project-cover release-cover--artist" src="{{ project.artist_photo_url }}" alt="{{ project.artist }}" width="320" height="320">
+      {% else %}
+        <span class="project-cover release-cover--blank" aria-hidden="true"></span>
+      {% endif %}
+    </div>
+
+    <div class="project-info">
+      <p class="project-date">
+        <time datetime="{{ project.release_date.isoformat() }}">{{ project.release_date.strftime('%A, %B') }} {{ project.release_date.day }}</time>
+        {%- if project.release_date > today %}, coming soon{% endif %}
+      </p>
+      <h1 class="project-title" id="project-title">{{ project.title }}</h1>
+      <p class="project-artist"><a href="{{ url_for('views.artist', artist_id=project.artist_id) }}">{{ project.artist }}</a></p>
+      <dl class="project-facts">
+        <div><dt>Type</dt><dd>{{ project.type_label }}</dd></div>
+        <div><dt>Genre</dt><dd>{{ project.genres | join(", ") if project.genres else "Genre not listed" }}</dd></div>
+      </dl>
+      {% if project.link_url %}
+        <p><a class="listen" href="{{ project.link_url }}" rel="noopener" target="_blank">Listen on Deezer<span class="visually-hidden"> (opens in a new tab)</span></a></p>
+      {% endif %}
+
+      <section class="about" aria-labelledby="about-heading">
+        <h2 class="about-heading" id="about-heading">About the artist</h2>
+        {% if about %}
+          <p class="about-text">{{ about }}</p>
+        {% else %}
+          <p class="about-text about-text--missing">We don't have a description of {{ project.artist }} yet.</p>
+        {% endif %}
+        <p><a href="{{ url_for('views.artist', artist_id=project.artist_id) }}">More about {{ project.artist }}</a></p>
+      </section>
+    </div>
+
+    <section class="panel save-panel" aria-labelledby="save-heading">
+      <h2 id="save-heading">Save to a list</h2>
+
+      {% for message in get_flashed_messages() %}
+        <p class="notice" role="status">{{ message }} <a href="{{ url_for('views.lists') }}">See my lists</a></p>
+      {% endfor %}
+      {% if error %}<p class="alert" role="alert" id="save-error">{{ error }}</p>{% endif %}
+
+      <form method="post" action="{{ url_for('views.save', project_id=project.id) }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if lists %}
+          <div class="choices" role="radiogroup" aria-labelledby="save-heading"
+               {% if error %}aria-describedby="save-error"{% endif %}>
+            {% for list in lists %}
+              <label class="choice">
+                <input type="radio" name="list_id" value="{{ list.id }}"{% if chosen == list.id | string %} checked{% endif %}>
+                <span class="choice-name">{{ list.name }}</span>
+                {% if list.id in saved_in %}<span class="choice-saved">Saved</span>{% endif %}
+              </label>
+            {% endfor %}
+            <label class="choice">
+              <input type="radio" name="list_id" value="new" id="list-new"{% if chosen == "new" %} checked{% endif %}>
+              <span class="choice-name">New list</span>
+            </label>
+            <div class="field new-list">
+              <label class="visually-hidden" for="new_list">New list name</label>
+              <input id="new_list" name="new_list" type="text" value="{{ new_name }}" maxlength="60"
+                     autocomplete="off" placeholder="Name it" data-picks="list-new" aria-describedby="new-list-hint">
+              <p class="hint" id="new-list-hint">Up to 60 characters.</p>
+            </div>
+          </div>
+          <button class="button" type="submit">Save</button>
+        {% else %}
+          <div class="field">
+            <label for="new_list">Name your first list</label>
+            <input id="new_list" name="new_list" type="text" value="{{ new_name }}" maxlength="60"
+                   autocomplete="off" aria-describedby="{% if error %}save-error {% endif %}new-list-hint">
+            <p class="hint" id="new-list-hint">For example, Friday picks or Road trip. Up to 60 characters.</p>
+          </div>
+          <button class="button" type="submit">Save to new list</button>
+        {% endif %}
+      </form>
+    </section>
+  </article>
+  <script src="{{ url_for('static', filename='save.js') }}" defer></script>
+{% endblock %}

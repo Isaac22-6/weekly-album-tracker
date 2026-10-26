@@ -7,17 +7,83 @@
     <h1 class="page-title">My lists</h1>
   </header>
 
+  {% for message in get_flashed_messages() %}
+    <p class="notice lists-notice" role="status">{{ message }}</p>
+  {% endfor %}
+
   {% if lists %}
-    <ul class="lists">
+    <div class="lists">
       {% for list in lists %}
-        <li>{{ list.name }}</li>
+        {% set saved = entries.get(list.id, []) %}
+        {% set renaming_this = renaming == list.id %}
+        <section class="saved-list" id="list-{{ list.id }}" aria-labelledby="list-{{ list.id }}-name">
+          <h2 class="saved-list-name" id="list-{{ list.id }}-name">
+            <span class="saved-list-title">{{ list.name }}</span>
+            <span class="saved-list-count">{{ saved | length }} project{{ "s" if saved | length != 1 }}</span>
+          </h2>
+
+          <details class="rename"{% if renaming_this %} open{% endif %}>
+            <summary class="text-button">Rename<span class="visually-hidden"> {{ list.name }}</span></summary>
+            <form class="rename-form" method="post" action="{{ url_for('views.rename_list', list_id=list.id) }}" novalidate>
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              {% if renaming_this and error %}<p class="alert" role="alert" id="rename-error-{{ list.id }}">{{ error }}</p>{% endif %}
+              <div class="field">
+                <label for="rename-{{ list.id }}">New name</label>
+                <input id="rename-{{ list.id }}" name="name" type="text" maxlength="60" autocomplete="off"
+                       value="{{ typed if renaming_this else list.name }}"
+                       aria-describedby="{% if renaming_this and error %}rename-error-{{ list.id }} {% endif %}rename-hint-{{ list.id }}">
+                <p class="hint" id="rename-hint-{{ list.id }}">Up to 60 characters.</p>
+              </div>
+              <button class="button button--small" type="submit">Save name</button>
+            </form>
+          </details>
+
+          {% if saved %}
+            <ul class="saved-entries">
+              {% for project in saved %}
+                <li class="saved-entry">
+                  {% if project.cover_url %}
+                    <img class="release-cover" src="{{ project.cover_url }}" alt="" width="56" height="56" loading="lazy">
+                  {% elif project.artist_photo_url %}
+                    <img class="release-cover release-cover--artist" src="{{ project.artist_photo_url }}" alt="" width="56" height="56" loading="lazy">
+                  {% else %}
+                    <span class="release-cover release-cover--blank" aria-hidden="true"></span>
+                  {% endif %}
+                  <div>
+                    <h3 class="release-title"><a href="{{ url_for('views.project', project_id=project.id) }}">{{ project.title }}</a></h3>
+                    <p class="release-artist">{{ project.artist }}</p>
+                  </div>
+                  <p class="release-meta">
+                    <span class="release-type">{{ project.type_label }}</span>
+                    <span class="release-genres">Out {{ project.release_date.strftime('%a, %b') }} {{ project.release_date.day }}</span>
+                  </p>
+                  <form class="remove-form" method="post"
+                        action="{{ url_for('views.remove_from_list', list_id=list.id, project_id=project.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="text-button" type="submit" aria-label="Remove {{ project.title }} from {{ list.name }}">Remove</button>
+                  </form>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <div class="saved-list-empty">
+              <p>This list is empty now. Save more projects to it, or delete it.</p>
+              <form method="post" action="{{ url_for('views.delete_list', list_id=list.id) }}"
+                    data-confirm="Delete “{{ list.name }}”? This can't be undone.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="text-button text-button--danger" type="submit">Delete this list</button>
+              </form>
+            </div>
+          {% endif %}
+        </section>
       {% endfor %}
-    </ul>
+    </div>
   {% else %}
     <div class="empty">
       <h2>You don't have any lists yet.</h2>
-      <p>Save a project from this week's releases to start one.</p>
+      <p>Open a project from this week's releases and save it to start your first list.</p>
       <p><a href="{{ url_for('views.releases') }}">See this week's releases</a></p>
     </div>
   {% endif %}
+  <script src="{{ url_for('static', filename='lists.js') }}" defer></script>
 {% endblock %}
