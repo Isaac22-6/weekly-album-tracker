@@ -25,3 +25,9 @@ Corrections found while building and reviewing the prototype, sorted by why they
 - Nothing covers keeping data fresh. Covers only appear on Deezer around release day, so the import has to run again later in the week. Nothing schedules that; US5 is the closest story.
 - Nothing covers listening. The job is "add songs to my playlist", but no story links a project to where it can be played. The prototype links each title to Deezer.
 - Nothing covers crediting the data source. Wikipedia's licence  requires attribution, so the prototype added a credit line.
+- Nothing covers changing a list after it's made. The prototype added renaming a list (same rules as a new name: not blank, 60 characters at most, not the name of another of your lists), removing a project from a list, and deleting a list. Deleting asks first; removing one project doesn't, because saving it again undoes it.
+
+## Still left out on purpose
+
+- **Tracks.** The CRUD checks expect a track list on a project's page, but no story asks for one (see "Story was wrong" above), and the sources give none before release day. The project page shows the title, artist, date, type, genre and an artist description instead.
+- **US6 data.** The artist description is the summary of the Wikipedia page with the artist's exact name, with disambiguation pages skipped. An artist who shares a name with something better known can get the wrong summary; the page links to its source so a listener can tell. The discography is the artist's albums and EPs on Deezer from before this week.

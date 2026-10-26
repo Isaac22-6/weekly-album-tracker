@@ -7,7 +7,7 @@ Acceptance Criteria:
 
 - Given a new user enters a valid, unused email and a password meeting complexity requirements, when they submit the sign-up form, then an account is created and the user is signed in.
 
-- Given a returning user enters their correct email and password, when they submit the sign-in form, then they are authenticated and taken to their own account/data.
+- Given a returning user enters their correct email and password(8 charcters with at least 1 digit and special character), when they submit the sign-in form, then they are authenticated and taken to their own account/data.
 
 - Given a user enters an incorrect password for an existing email, when they submit the sign-in form, then access is denied and an error message is shown, with no account created or session started.
 
@@ -66,6 +66,14 @@ Acceptance Criteria:
 - Given a listener attempts to save the same project to the same list twice, when they confirm the second save, then the system prevents a duplicate entry (or notifies them it's already saved) rather than adding it twice.
 
 - Given a listener is NOT signed in, when they attempt to save a project, then the action is blocked and they are prompted to sign in first.
+
+- Given a listener already has a list called "Friday picks", when they save a project to a new list named "friday  PICKS", then the project goes into the existing "Friday picks" list (case and extra spaces are ignored) and no second list is created.
+
+- Given a listener names a new list with more than 60 characters, or leaves the name blank, when they save, then nothing is saved and a message says what to fix.
+
+- Given a listener is signed in, when they try to save a project to a list that belongs to another account, then the save is rejected and the other account's list is unchanged.
+
+- Given a project's release week has passed, when the listener opens it from their lists, then its page still opens and it can still be saved to a list.
 
 ## US5
 As a weekly user, I want a recurring digest (in-app, email, or push) of the week's most anticipated releases, so I don't have to remember to check manually.

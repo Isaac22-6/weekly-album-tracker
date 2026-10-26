@@ -394,15 +394,180 @@ a.button { display: block; text-align: center; text-decoration: none; }
 .release-meta { display: grid; margin: 0; font-size: 0.9375rem; line-height: 1.35; }
 .release-type { font-weight: 650; }
 .release-genres { color: var(--ink-soft); }
+.release-listen { justify-self: start; margin-top: 0.2rem; font-weight: 600; }
 
-.lists { list-style: none; margin: 0; padding: 0; max-width: 40rem; border-top: 3px solid var(--ink); }
-.lists li { padding: 1rem 0; border-bottom: 1px solid var(--line); font-weight: 600; font-size: 1.125rem; }
+/* ---------- One project, and saving it (US4) ---------- */
+
+.back { margin: 0 0 1.5rem; font-size: 0.9375rem; font-weight: 600; }
+
+.project {
+  display: grid;
+  grid-template-columns: minmax(12rem, 20rem) minmax(0, 1fr) minmax(18rem, 23rem);
+  gap: clamp(1.5rem, 3.5vw, 3rem);
+  align-items: start;
+  padding-top: clamp(1.25rem, 2.5vw, 2rem);
+  border-top: 3px solid var(--ink);
+}
+
+.project-cover { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 6px; object-fit: cover; background: var(--line); }
+.project-cover.release-cover--artist { border-radius: 50%; }
+/* .project-cover's flat background would hide the record placeholder. */
+.project-cover.release-cover--blank {
+  background:
+    radial-gradient(circle at 50% 50%, var(--paper) 0 9%, var(--pink) 9.5% 22%, var(--ink) 22.5% 46%, transparent 46.5%),
+    var(--surface);
+}
+
+.project-date { margin: 0 0 0.75rem; color: var(--ink-soft); font-weight: 550; }
+.project.is-friday .project-date time { color: var(--blue); font-weight: 700; }
+
+.project-title {
+  margin: 0;
+  font-family: var(--display);
+  font-stretch: 112%;
+  font-weight: 820;
+  font-size: clamp(2.25rem, 4.6vw, 3.75rem);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.project-artist { margin: 0.6rem 0 0; font-size: 1.3125rem; font-weight: 600; }
+
+.project-facts { display: flex; flex-wrap: wrap; gap: 0.75rem 2.5rem; margin: 1.75rem 0; }
+.project-facts dt { font-size: 0.875rem; color: var(--ink-soft); }
+.project-facts dd { margin: 0.1rem 0 0; font-weight: 650; }
+
+.listen { font-weight: 650; }
+
+.save-panel h2 { font-size: 1.375rem; margin-bottom: 1.25rem; }
+.save-panel .notice a { font-weight: 650; white-space: nowrap; }
+
+.choices { display: grid; gap: 0.5rem; margin-bottom: 1rem; }
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3rem;
+  padding: 0.6rem 0.85rem;
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.choice:hover { border-color: var(--ink-soft); }
+.choice:has(input:checked) { border-color: var(--blue); }
+.choice input { flex: none; width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--blue); }
+.choice-name { min-width: 0; overflow-wrap: anywhere; }
+/* Already saved here: the pink sticker, small. */
+.choice-saved {
+  margin-left: auto;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--pink);
+  color: var(--on-pink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.new-list { margin: 0; }
+
+/* ---------- About the artist (US6) ---------- */
+
+.project-artist a { color: inherit; }
+
+.about { margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--line); max-width: 40rem; }
+.about-heading { margin: 0 0 0.5rem; font-size: 1rem; font-weight: 700; }
+.about-text { margin: 0 0 0.5rem; line-height: 1.5; }
+.about p:last-child { margin: 0; font-weight: 600; }
+.about-text--missing { color: var(--ink-soft); }
+
+.artist {
+  display: grid;
+  grid-template-columns: minmax(10rem, 15rem) minmax(0, 1fr);
+  gap: clamp(1.5rem, 3.5vw, 3rem);
+  align-items: start;
+  padding-top: clamp(1.25rem, 2.5vw, 2rem);
+  border-top: 3px solid var(--ink);
+}
+.artist-info { max-width: 44rem; }
+.artist-description { margin: 1.25rem 0 0; font-size: 1.125rem; line-height: 1.55; }
+
+.discography { margin-top: 2.5rem; }
+.discography-heading { margin: 0 0 0.25rem; padding-bottom: 0.5rem; border-bottom: 3px solid var(--ink); font-size: 1.375rem; font-weight: 700; }
+.discography-list { list-style: none; margin: 0; padding: 0; }
+.discography-item {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem;
+  padding: 0.75rem 0; border-bottom: 1px solid var(--line);
+}
+.discography-title { font-weight: 650; }
+.discography-meta { color: var(--ink-soft); }
+
+/* ---------- My lists ---------- */
+
+.lists { display: grid; gap: 3rem; max-width: 52rem; }
+
+.saved-list-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding-bottom: 0.6rem;
+  border-bottom: 3px solid var(--ink);
+  font-family: var(--display);
+  font-stretch: 112%;
+  font-weight: 780;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  line-height: 1.1;
+}
+.saved-list-title { overflow-wrap: anywhere; }
+.saved-list-count { font-family: var(--text); font-stretch: 100%; font-size: 0.9375rem; font-weight: 550; color: var(--ink-soft); }
+.saved-list-empty { margin: 1rem 0 0; color: var(--ink-soft); }
+.saved-list-empty p { margin: 0 0 0.25rem; }
+.saved-list-empty form { margin: 0; }
+
+.lists-notice { max-width: 52rem; margin-bottom: 2rem; }
+
+/* Rename sits quietly under the list's name until it's opened. */
+.rename { margin: 0.5rem 0 0.25rem; }
+.rename summary { display: inline-block; font-size: 0.9375rem; list-style: none; }
+.rename summary::-webkit-details-marker { display: none; }
+.rename[open] summary { color: var(--ink-soft); }
+.rename-form { max-width: 26rem; margin: 0.75rem 0 1rem; }
+.rename-form .field { margin-bottom: 0.75rem; }
+.button--small { width: auto; margin-top: 0; padding: 0.7rem 1.25rem; font-size: 0.9375rem; }
+
+.text-button--danger { color: var(--error); }
+
+.saved-entries { list-style: none; margin: 0; padding: 0; }
+.saved-entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 12rem) auto;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.remove-form { margin: 0; }
+.remove-form .text-button { font-size: 0.9375rem; }
 
 /* ---------- Small screens ---------- */
+
+@media (max-width: 70rem) {
+  .project { grid-template-columns: minmax(10rem, 16rem) minmax(0, 1fr); }
+  .save-panel { grid-column: 1 / -1; }
+}
 
 @media (max-width: 60rem) {
   .front { grid-template-columns: minmax(0, 1fr); }
   .panel { max-width: 32rem; }
+}
+
+@media (max-width: 40rem) {
+  .project, .artist { grid-template-columns: minmax(0, 1fr); }
+  .project-art, .artist-art { max-width: 15rem; }
 }
 
 @media (max-width: 34rem) {
@@ -417,4 +582,7 @@ a.button { display: block; text-align: center; text-decoration: none; }
   .release-day { font-size: 1.125rem; }
   .release-cover { width: 2.75rem; height: 2.75rem; }
   .release-main { gap: 0.75rem; }
+  .saved-entry { grid-template-columns: auto minmax(0, 1fr); }
+  .saved-entry .release-meta { grid-column: 2; margin-top: 0; }
+  .saved-entry .remove-form { grid-column: 2; }
 }
