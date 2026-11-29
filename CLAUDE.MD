@@ -15,26 +15,30 @@ Fans of music who want to stay in the loop with music discourse and expand their
 
 ## Stack
 
-**The product is planned as Flutter on Firebase** (`docs/decisions/0006-stack-flutter-firebase.md`, `docs/03-architecture.md`). That build hasn't started.
+**The product is Flutter on Firebase** (`docs/decisions/Stack-decision-record.md`, `docs/03-architecture.md`). The build in `app/`, `functions/`, `firestore.rules` and `rules-tests/` has every screen the prototype has. `docs/firebase-build.md` covers running it on the emulators, testing, deploying and where it differs from the prototype.
+
+- **Toolchain:** Flutter 3.44.9 in `%USERPROFILE%\dev\flutter\bin`, Node and the Firebase CLI, and Java 21 for the emulators. The Firebase project id is `demo-weekly-album-tracker`, which only exists in the emulators, so no login is needed. The app talks to the emulators unless it's built with `--dart-define=USE_EMULATORS=false`.
+- **Tests:** `flutter test` in `app/`; `venv\Scripts\python -m pytest tests` in `functions/`; `npm run test:emulator` in `rules-tests/`.
+- **Keep in step:** `app/lib/genres.dart` lists the same broad genres as `functions/importer/genres.py`. Release and artist document ids come from `functions/importer/models.py`.
 
 | Layer | Choice |
 |---|---|
 | App | Flutter (Dart), built for the web first; Android and iOS later from the same code |
 | Sign-in | Firebase Authentication: email and password, with reset emails sent by Firebase |
 | Data | Cloud Firestore: `releases` (artist and genres copied into each release, plus a `weekStart` field) and `users/{uid}/lists/{listId}/entries/{releaseId}`. Owner-only security rules keep each listener's lists private |
-| Release import | A scheduled Cloud Function in Python. It reads Wikipedia's "List of <year> albums", then fills in genre, type, cover, artist photo and link from Deezer |
+| Release import | A scheduled Cloud Function in Python. It reads Wikipedia's "List of <year> albums", then fills in genre, type, cover, artist photo and link from Deezer, and missing genres from Last.fm tags (`ARTIST_TAG`) |
 | Hosting | Firebase Hosting. Cloud Functions need the Blaze (pay-as-you-go) plan |
 
-**The code in `src/` today is the Flask prototype**, which works for US1 and US2. It's Python 3.11+, Flask 3, SQLite and pytest (decisions 0002–0005).
+**The code in `src/` is the Flask prototype**, kept as the reference. It's Python 3.11+, Flask 3, SQLite and pytest (decisions 0002–0005).
 
 - **Install:** `pip install -e ".[dev]"`. A `.venv` already exists.
 - **Tests:** `.venv\Scripts\python.exe -m pytest`.
 - **Run:** `.venv\Scripts\flask.exe --app album_tracker run --debug`, then open http://127.0.0.1:5000.
-- **Import this week's releases:** set `DATA_CONTACT` (Wikipedia asks API users to identify themselves), then run `flask --app album_tracker import-releases`. There's also `seed-demo` for made-up data and `load-releases <csv>`.
+- **Import this week's releases:** set `DATA_CONTACT` (Wikipedia asks API users to identify themselves), then run `flask --app album_tracker import-releases`. Run it each week (or with `--week-of YYYY-MM-DD`): "This week" only shows what's been imported. With `ARTIST_TAG` (a Last.fm API key) in `.env`, releases with no genre from Wikipedia or Deezer get one from the artist's Last.fm tags. There's also `seed-demo` for made-up data and `load-releases <csv>`.
 - **Carried into the Firebase build:**
-  - `sources.py` (the Wikipedia and Deezer import) and `genres.py` (the shared broad genres) move into the Cloud Function.
-  - `week.py` (the Sun–Sat rule) is ported to Dart.
-  - The UI tokens in `docs/design/prototype1/index.html` carry over to the Flutter screens.
+  - `sources.py` and `genres.py` became `functions/importer/`.
+  - `week.py` became `app/lib/week.dart`.
+  - The UI tokens became `app/lib/theme.dart`.
 - **Replaced:** sign-in, reset and the SQLite schema.
 
 ## Where things are

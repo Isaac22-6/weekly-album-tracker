@@ -1,0 +1,5 @@
+{
+  "dart.flutterSdkPath": "C:\\Users\\isaac\\dev\\flutter",
+  // Hot reload whenever a Dart file is saved, including auto-saves.
+  "dart.flutterHotReloadOnSave": "all"
+}

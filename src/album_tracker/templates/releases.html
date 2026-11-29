@@ -9,14 +9,59 @@
     {{ week_strip(week_days, today, per_day) }}
   </header>
 
-  {% if projects %}
+  {% if week_total %}
     <section aria-labelledby="releases-heading">
       <h2 class="week-summary" id="releases-heading">
-        {{ projects | length }} release{{ "s" if projects | length != 1 }} this week{% if genre_count %}, across {{ genre_count }} genre{{ "s" if genre_count != 1 }}{% endif %}.
+        {% if chosen is none %}
+          {{ projects | length }} release{{ "s" if projects | length != 1 }} this week{% if genre_count %}, across {{ genre_count }} genre{{ "s" if genre_count != 1 }}{% endif %}.
+        {% elif projects %}
+          {{ projects | length }} {{ chosen }} release{{ "s" if projects | length != 1 }} this week, out of {{ week_total }}.
+        {% else %}
+          No {{ chosen }} releases this week.
+        {% endif %}
       </h2>
       {% if upcoming %}
         <p class="week-upcoming">{{ upcoming }} {{ "is" if upcoming == 1 else "are" }} still to come this week.</p>
       {% endif %}
+      {% if chosen is not none %}
+        <p class="crate-clear"><a href="{{ url_for('views.releases', _anchor='releases-heading') }}">Clear filter</a></p>
+      {% endif %}
+
+      {# US3: one genre at a time, kept in the address. Tabs stand on the list's rule like crate dividers. #}
+      <nav class="crate" aria-label="Filter by genre">
+        <ul class="crate-tabs">
+          <li>
+            <a class="crate-tab" href="{{ url_for('views.releases', _anchor='releases-heading') }}"{% if chosen is none %} aria-current="page"{% endif %}>
+              All genres <span class="crate-count"><span class="visually-hidden">, </span>{{ week_total }}</span>
+            </a>
+          </li>
+          {% for name, count in week_genres.items() %}
+            <li>
+              <a class="crate-tab" href="{{ url_for('views.releases', genre=name, _anchor='releases-heading') }}"{% if chosen and name | lower == chosen | lower %} aria-current="page"{% endif %}>
+                {{ name }} <span class="crate-count"><span class="visually-hidden">, </span>{{ count }}</span>
+              </a>
+            </li>
+          {% endfor %}
+          {% if chosen and not projects %}
+            <li>
+              <a class="crate-tab" href="{{ url_for('views.releases', genre=chosen, _anchor='releases-heading') }}" aria-current="page">
+                {{ chosen }} <span class="crate-count"><span class="visually-hidden">, </span>0</span>
+              </a>
+            </li>
+          {% endif %}
+        </ul>
+        {# Mouse users' way along the row when it scrolls; keyboard and screen reader users move through the links. #}
+        <div class="crate-steps" aria-hidden="true" hidden>
+          <button class="crate-step" type="button" data-step="-1" tabindex="-1" title="Earlier genres">
+            <svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="crate-step" type="button" data-step="1" tabindex="-1" title="More genres">
+            <svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </nav>
+
+      {% if projects %}
       <ul class="releases">
         {% for project in projects %}
           <li class="release{% if project.release_date.weekday() == FRIDAY %} is-friday{% endif %}{% if project.release_date == today %} is-today{% endif %}">
@@ -42,7 +87,13 @@
             </div>
             <p class="release-meta">
               <span class="release-type">{{ project.type_label }}</span>
-              <span class="release-genres">{{ project.genres | join(", ") if project.genres else "Genre not listed" }}</span>
+              <span class="release-genres">
+                {%- for genre in project.genres -%}
+                  {%- if chosen and genre | lower == chosen | lower %}<strong>{{ genre }}</strong>{% else %}{{ genre }}{% endif %}{{ ", " if not loop.last }}
+                {%- else -%}
+                  Genre not listed
+                {%- endfor -%}
+              </span>
               {% if project.link_url %}
                 <a class="release-listen" href="{{ project.link_url }}" rel="noopener" target="_blank">Listen<span class="visually-hidden"> to {{ project.title }} on Deezer (opens in a new tab)</span></a>
               {% endif %}
@@ -50,6 +101,15 @@
           </li>
         {% endfor %}
       </ul>
+      {% else %}
+        <div class="crate-empty">
+          <p>Nothing tagged {{ chosen }} is out or due this week. Pick another genre, or <a href="{{ url_for('views.releases', _anchor='releases-heading') }}">see all {{ week_total }} release{{ "s" if week_total != 1 }}</a>.</p>
+        </div>
+      {% endif %}
+      {% set quiet = quiet_genres | reject("equalto", chosen) | sort(case_sensitive=False) | list %}
+      {% if quiet %}
+        <p class="quiet-genres">Nothing this week in {{ quiet | join(", ") }}.</p>
+      {% endif %}
       {% if projects | selectattr("source", "equalto", "wikipedia") | first %}
         <p class="credit">
           Release list from Wikipedia's
@@ -65,4 +125,5 @@
       <p>Most albums come out on a Friday. New projects will show up here as soon as they're out.</p>
     </div>
   {% endif %}
+  <script src="{{ url_for('static', filename='genres.js') }}" defer></script>
 {% endblock %}

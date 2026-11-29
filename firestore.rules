@@ -1,0 +1,55 @@
+rules_version = '2';
+
+// Releases and artists are written only by the import function (Admin SDK, which skips these rules).
+// Every screen needs a signed-in listener (PRD §5). Lists are private to their owner (US4).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    match /releases/{releaseId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /artists/{artistId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /users/{uid} {
+      function owner() {
+        return signedIn() && request.auth.uid == uid;
+      }
+
+      match /lists/{listId} {
+        function validName(data) {
+          return data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+            && data.nameKey is string && data.nameKey == data.name.lower();
+        }
+
+        allow read, delete: if owner();
+        allow create: if owner()
+          && request.resource.data.keys().hasOnly(['name', 'nameKey', 'createdAt'])
+          && validName(request.resource.data)
+          && request.resource.data.createdAt == request.time;
+        allow update: if owner()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'nameKey'])
+          && validName(request.resource.data);
+
+        // The entry's id is the release's id, so a project is saved at most once per list.
+        match /entries/{releaseId} {
+          allow read, delete: if owner();
+          allow create: if owner()
+            && existsAfter(/databases/$(database)/documents/users/$(uid)/lists/$(listId))
+            && exists(/databases/$(database)/documents/releases/$(releaseId))
+            && request.resource.data.keys().hasOnly(
+                 ['savedAt', 'title', 'artist', 'type', 'releaseDate', 'coverUrl', 'artistPhotoUrl'])
+            && request.resource.data.savedAt == request.time;
+          allow update: if false;
+        }
+      }
+    }
+  }
+}

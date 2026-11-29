@@ -18,6 +18,9 @@ Corrections found while building and reviewing the prototype, sorted by why they
 - **US2.** The order of releases was never stated. The prototype sorts by release date, then title. US7 will need a different default if "most anticipated first" is the point.
 - **US2.** It doesn't say what to show when a project has no cover yet, which is most of them before release day. The prototype shows the album cover, then a round artist photo, then a record placeholder.
 - **US2.** It doesn't say what to show when a project has no genre. The prototype says "Genre not listed".
+- **US3.** It doesn't say which genres can be picked. The prototype offers each genre that has a release this week, with how many, and names the shared genres that have none this week under the list. Any genre can still be asked for in the address (`/releases?genre=Blues`), which is how the no-matches message is reached.
+- **US3.** It doesn't say whether the filter should stay put on reload or in a shared link. The prototype keeps it in the address, so it does both. US3 now asks for this too. The prototype filters one genre at a time, as the story first said. The Flutter build lets several be ticked, as US3 now says.
+- **US3.** It doesn't say what else follows the filter. The summary line and the per-day counts on the week strip count only the chosen genres' projects, and the chosen genres are bolded in each project's genre list.
 
 ## No story at all
 

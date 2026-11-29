@@ -342,6 +342,110 @@ a.button { display: block; text-align: center; text-decoration: none; }
 
 .releases { list-style: none; margin: 0; padding: 0; border-top: 3px solid var(--ink); }
 
+/* ---------- Genre filter (US3): crate dividers standing on the list's rule ---------- */
+
+.week-summary { scroll-margin-top: 1.5rem; }
+
+.crate { margin-top: 1.5rem; }
+
+.crate-clear { margin: -0.5rem 0 0; font-size: 0.9375rem; }
+.crate-clear a { font-weight: 600; }
+
+.crate-tabs {
+  list-style: none;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+}
+.crate-tabs li { flex: none; }
+
+/* Too many genres for one row (genres.js): the dividers scroll sideways instead of stacking,
+   fading out on whichever side has more. Without the script they wrap. */
+.crate.is-overflowing { display: flex; align-items: flex-end; gap: 0.5rem; }
+.crate.is-overflowing .crate-tabs {
+  --fade-start: 1.5rem;
+  --fade-end: 1.5rem;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  --pin: 0px;
+  mask-image: linear-gradient(to right, #000 var(--pin), transparent var(--pin),
+    #000 calc(var(--pin) + var(--fade-start)), #000 calc(100% - var(--fade-end)), transparent);
+}
+/* "All genres" stays pinned at the left, so clearing the filter is always in reach; the rest slide under it. */
+.crate.is-overflowing .crate-tabs li:first-child { position: sticky; left: 0; z-index: 1; background: var(--paper); }
+.crate.is-overflowing .crate-tabs::-webkit-scrollbar { display: none; }
+.crate.at-start .crate-tabs { --fade-start: 0px; }
+.crate.at-end .crate-tabs { --fade-end: 0px; }
+
+.crate-steps { display: flex; gap: 0.25rem; padding-bottom: 0.3rem; }
+.crate-steps[hidden] { display: none; }
+.crate-step {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.crate-step svg { width: 1rem; height: 1rem; }
+.crate-step:hover { background: var(--line); }
+.crate-step:disabled { border-color: var(--line); color: var(--line); cursor: default; background: var(--surface); }
+/* Touch screens swipe the row, so the steps only take up room. */
+@media (pointer: coarse) { .crate-steps { display: none; } }
+
+.crate-tab {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.55rem 0.9rem 0.5rem;
+  border-radius: 8px 8px 0 0;
+  background: var(--surface);
+  box-shadow: inset 0 1px 0 var(--line), inset 1px 0 0 var(--line), inset -1px 0 0 var(--line);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.crate-tab:hover { background: var(--line); }
+.crate-tab:focus-visible { outline-offset: -3px; border-radius: 8px 8px 0 0; }
+.crate-count { color: var(--ink-soft); font-size: 0.875rem; font-weight: 550; font-variant-numeric: tabular-nums; }
+
+/* The chosen genre: its divider pulled up out of the bin, printed in the rule's ink. */
+.crate-tab[aria-current="page"] {
+  padding-top: 0.95rem;
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--paper);
+  font-family: var(--display);
+  font-stretch: 112%;
+  font-weight: 760;
+}
+.crate-tab[aria-current="page"] .crate-count { color: inherit; opacity: 0.75; font-family: var(--text); font-stretch: 100%; }
+.crate-tab[aria-current="page"]:focus-visible { outline-color: var(--pink); }
+
+.crate-empty { border-top: 3px solid var(--ink); padding: 1.5rem 0 0.5rem; }
+.crate-empty p { max-width: 60ch; margin: 0; }
+.crate-empty a { font-weight: 600; }
+
+.release-genres strong { color: var(--ink); font-weight: 700; }
+
+.quiet-genres { max-width: 60ch; margin: 1.5rem 0 0; font-size: 0.9375rem; color: var(--ink-soft); }
+
 .release {
   display: grid;
   grid-template-columns: 6.5rem minmax(0, 1.4fr) minmax(0, 1fr);

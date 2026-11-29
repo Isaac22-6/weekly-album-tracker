@@ -17,6 +17,8 @@ def create_app(test_config=None):
         PASSWORD_RESET_MAX_AGE=60 * 60,  # seconds a reset link stays valid
         # Contact sent to Wikipedia and Deezer in the User-Agent, as their API policies ask.
         DATA_CONTACT=os.environ.get("DATA_CONTACT"),
+        # Last.fm API key, for genres from artist tags when Wikipedia and Deezer have none.
+        LASTFM_API_KEY=os.environ.get("ARTIST_TAG"),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
     )

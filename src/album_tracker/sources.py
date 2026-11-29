@@ -3,7 +3,8 @@
 Wikipedia's "List of <year> albums" gives the release date, artist, album and, often, genre.
 Deezer fills in a missing genre (from the album, or else from the artist's other albums)
 and adds the type (album or EP), a cover, the artist's photo and a link.
-Both are free and need no key. Network calls go through `fetch_json`, so tests can replace it.
+Both are free and need no key. When neither has a genre, Last.fm's top tags for the artist fill
+it in, if a Last.fm API key is set (`ARTIST_TAG` in .env). Network calls go through `fetch_json`, so tests can replace it.
 
 Each new artist also gets a profile (backlog US6): the summary of their Wikipedia page, if there is
 one, and their earlier albums and EPs from Deezer.
@@ -24,12 +25,13 @@ from flask.cli import with_appcontext
 
 from . import week
 from .db import get_db
-from .genres import broad_genres
+from .genres import BROAD_GENRES, broad_genres
 from .releases import PastRelease, save_artist_profile, save_release
 
 WIKIPEDIA_API = "https://en.wikipedia.org/w/api.php"
 WIKIPEDIA_SUMMARY = "https://en.wikipedia.org/api/rest_v1/page/summary/"
 DEEZER_API = "https://api.deezer.com"
+LASTFM_API = "https://ws.audioscrobbler.com/2.0/"
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August",
           "September", "October", "November", "December"]
 COLUMNS = ["date", "artist", "album", "genre", "label", "ref"]
@@ -309,28 +311,64 @@ def _deezer_genre(genre_id: int, fetch, cache: dict) -> str | None:
     return cache[genre_id]
 
 
+# ---------- Last.fm ----------
+
+LASTFM_MIN_WEIGHT = 25  # Last.fm weights each tag 0–100 against the artist's top tag
+LASTFM_MAX_TAGS = 5
+
+
+def lastfm_genres(artist: str, fetch=None) -> list[str]:
+    """Broad genres from the artist's top Last.fm tags, or [] when there's no key or no fitting tag.
+
+    Listeners tag freely ("seen live", "female vocalists"), so only tags that name a broad genre count.
+    """
+    key = current_app.config.get("LASTFM_API_KEY")
+    if not key:
+        return []
+    fetch = fetch or fetch_json
+    reply = fetch(LASTFM_API, {"method": "artist.gettoptags", "artist": artist, "autocorrect": 1,
+                               "api_key": key, "format": "json"})
+    if "error" in reply:
+        raise SourceError(f"Last.fm said: {reply.get('message', 'error ' + str(reply['error']))}")
+    tags = reply.get("toptags", {}).get("tag", [])
+    if isinstance(tags, dict):  # a lone tag comes back as an object, not a list
+        tags = [tags]
+    strong = [t["name"] for t in tags if int(t.get("count", 0)) >= LASTFM_MIN_WEIGHT][:LASTFM_MAX_TAGS]
+    broad = {name for name, _ in BROAD_GENRES}
+    return [genre for genre in broad_genres(strong) if genre in broad]
+
+
 # ---------- Import ----------
 
 def import_week(days: list[date], fetch=None, pause: float = 0.15) -> tuple[int, int]:
     """Save the week's Wikipedia listings, filled in from Deezer. Returns (saved, matched on Deezer)."""
     fetch = fetch or fetch_json  # looked up now, so tests can replace it
     listings = wikipedia_listings(days, fetch)
-    db, genre_names, matched = get_db(), {}, 0
+    db, genre_names, tagged, matched = get_db(), {}, {}, 0
     with db:
         for listing in listings:
             match, artist = None, None
+            needs_genre = not listing.genres
             try:
                 match = deezer_match(listing, fetch, genre_names)
-                needs_genre = not listing.genres and not (match and match.genre)
+                needs_genre = needs_genre and not (match and match.genre)
                 needs_photo = not (match and (match.cover_url or match.artist_photo_url))
                 if needs_genre or needs_photo:
                     time.sleep(pause)
                     artist = deezer_artist(listing.artist, fetch, genre_names)
             except SourceError:
                 pass  # Deezer is only a helper; the listing is still saved
+            if needs_genre and listing.artist not in tagged:
+                try:
+                    tagged[listing.artist] = lastfm_genres(listing.artist, fetch)
+                except SourceError:
+                    tagged[listing.artist] = []  # so is Last.fm
+                time.sleep(pause)
             time.sleep(pause)
             matched += match is not None
+            # Last.fm's tags describe the artist better than the genre of their usual Deezer albums.
             source_genres = (listing.genres or ([match.genre] if match and match.genre else [])
+                             or tagged.get(listing.artist)
                              or ([artist.genre] if artist and artist.genre else []))
             save_release(db, listing.title, listing.artist, match.type if match else "album",
                          listing.release_date, broad_genres(source_genres),

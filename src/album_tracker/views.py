@@ -7,6 +7,7 @@ from . import lists as saved_lists
 from . import week
 from .auth import login_required
 from .db import get_db
+from .genres import BROAD_GENRES
 from .releases import artist_by_id, discography, release_by_id, this_week
 
 bp = Blueprint("views", __name__)
@@ -21,14 +22,45 @@ def home():
 @bp.route("/releases")
 @login_required
 def releases():
-    projects = this_week()
+    """This week's releases (US2), narrowed to one genre with ?genre= (US3)."""
+    everything = this_week()
+    week_genres = _genre_counts(everything)
+    chosen = _chosen_genre(request.args.get("genre", ""), week_genres)
+    projects = everything if chosen is None else [
+        p for p in everything if chosen.casefold() in {g.casefold() for g in p.genres}]
+    known = {name.casefold() for name in week_genres}
     return render_template(
         "releases.html",
         projects=projects,
+        week_total=len(everything),
+        week_genres=week_genres,
+        chosen=chosen,
+        quiet_genres=[name for name, _ in BROAD_GENRES if name.casefold() not in known],
         per_day=Counter(p.release_date for p in projects),
-        genre_count=len({g.casefold() for p in projects for g in p.genres}),
+        genre_count=len(week_genres),
         upcoming=sum(p.release_date > week.today() for p in projects),
     )
+
+
+def _genre_counts(projects):
+    """{genre: number of projects} for this week's genres, in alphabetical order."""
+    counts, names = Counter(), {}
+    for project in projects:
+        for genre in {g.casefold(): g for g in project.genres}.values():
+            names.setdefault(genre.casefold(), genre)
+            counts[genre.casefold()] += 1
+    return {names[key]: counts[key] for key in sorted(names)}
+
+
+def _chosen_genre(asked, week_genres):
+    """The genre named in the address, spelled the way the page spells it, or None for all genres."""
+    asked = " ".join(asked.split())[:60]
+    if not asked:
+        return None
+    for name in [*week_genres, *(name for name, _ in BROAD_GENRES)]:
+        if name.casefold() == asked.casefold():
+            return name
+    return asked
 
 
 @bp.route("/projects/<int:project_id>")

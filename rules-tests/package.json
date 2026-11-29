@@ -1,0 +1,14 @@
+{
+  "name": "weekly-album-tracker-rules-tests",
+  "private": true,
+  "type": "module",
+  "description": "firestore.rules, tested against the Firestore emulator with two accounts.",
+  "scripts": {
+    "test": "node --test",
+    "test:emulator": "firebase emulators:exec --only firestore --project demo-weekly-album-tracker \"npm test\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.3.0"
+  }
+}

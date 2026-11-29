@@ -59,12 +59,17 @@ WEEK = week.week_of(date(2026, 10, 1))  # Sun Sep 27 – Sat Oct 3
 
 
 def fake_fetch(deezer_albums=None, artist_albums=None, fail_deezer=False, summaries=None, discographies=None,
-               deezer_artists=None):
-    """A stand-in for fetch_json, answering like Wikipedia and Deezer do."""
+               deezer_artists=None, lastfm_tags=None, fail_lastfm=False):
+    """A stand-in for fetch_json, answering like Wikipedia, Deezer and Last.fm do."""
     calls = []
 
     def fetch(url, params):
         calls.append((url, params))
+        if url == sources.LASTFM_API:
+            if fail_lastfm:
+                return {"error": 29, "message": "Rate limit exceeded"}
+            tags = (lastfm_tags or {}).get(params["artist"], [])
+            return {"toptags": {"tag": [{"name": name, "count": count} for name, count in tags]}}
         if url.startswith(sources.WIKIPEDIA_SUMMARY):
             name = url.removeprefix(sources.WIKIPEDIA_SUMMARY)
             if name not in (summaries or {}):
@@ -413,3 +418,64 @@ def test_import_artists_fills_in_artists_already_saved(app, monkeypatch, query):
     assert "Looked up 1 artist." in result.output
     assert query("SELECT description, deezer_id FROM artist") == [("Pabllo Vittar is a Brazilian singer.", 7)]
     assert query("SELECT title FROM artist_release") == [("111",)]
+
+
+# Last.fm tags (ARTIST_TAG) fill in a genre Wikipedia and Deezer don't have.
+
+def genres_of(query, title):
+    return sorted(name for (name,) in query(
+        """SELECT g.name FROM project p JOIN project_genre pg ON pg.project_id = p.id
+           JOIN genre g ON g.id = pg.genre_id WHERE p.title = ?""", (title,)))
+
+
+def lastfm_calls(fetch):
+    return [params for url, params in fetch.calls if url == sources.LASTFM_API]
+
+
+VITTAR_ON_DEEZER = {'artist:"Pabllo Vittar"': [album("Pabllo Vittar", "111", genre_id=106)]}  # usually "Electro"
+VITTAR_TAGS = {"Pabllo Vittar": [("pop", 100), ("seen live", 80), ("brazilian", 60), ("drag", 40), ("funk", 10)]}
+
+
+def test_lastfm_tags_fill_a_missing_genre(app, monkeypatch, query):
+    app.config["LASTFM_API_KEY"] = "test-key"
+    fetch = fake_fetch(artist_albums=VITTAR_ON_DEEZER, lastfm_tags=VITTAR_TAGS)
+
+    run_import(app, monkeypatch, fetch)
+
+    # "pop" and "brazilian" name genres; "seen live" and "drag" don't; "funk" is too weak a tag.
+    # Last.fm wins over the genre of the artist's usual Deezer albums.
+    assert genres_of(query, "Lost in Lust") == ["Latin", "Pop"]
+    assert [(c["artist"], c["api_key"], c["method"]) for c in lastfm_calls(fetch)] == [
+        ("Pabllo Vittar", "test-key", "artist.gettoptags")]  # only for the listing with no genre
+
+
+def test_lastfm_is_skipped_without_a_key(app, monkeypatch, query):
+    app.config["LASTFM_API_KEY"] = None
+    fetch = fake_fetch(artist_albums=VITTAR_ON_DEEZER, lastfm_tags=VITTAR_TAGS)
+
+    run_import(app, monkeypatch, fetch)
+
+    assert lastfm_calls(fetch) == []
+    assert genres_of(query, "Lost in Lust") == ["Electronic"]
+
+
+def test_deezer_artist_genre_is_used_when_lastfm_fails(app, monkeypatch, query):
+    app.config["LASTFM_API_KEY"] = "test-key"
+    result = run_import(app, monkeypatch, fake_fetch(artist_albums=VITTAR_ON_DEEZER, fail_lastfm=True))
+
+    assert result.exit_code == 0, result.output
+    assert genres_of(query, "Lost in Lust") == ["Electronic"]
+
+
+def test_lastfm_tags_that_name_no_genre_leave_it_unlisted(app, monkeypatch, query):
+    app.config["LASTFM_API_KEY"] = "test-key"
+    run_import(app, monkeypatch, fake_fetch(lastfm_tags={"Pabllo Vittar": [("seen live", 100), ("brasil", 90)]}))
+
+    assert genres_of(query, "Lost in Lust") == []
+
+
+def test_lastfm_still_asked_when_deezer_is_down(app, monkeypatch, query):
+    app.config["LASTFM_API_KEY"] = "test-key"
+    run_import(app, monkeypatch, fake_fetch(fail_deezer=True, lastfm_tags=VITTAR_TAGS))
+
+    assert genres_of(query, "Lost in Lust") == ["Latin", "Pop"]

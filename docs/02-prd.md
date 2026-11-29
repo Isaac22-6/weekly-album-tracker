@@ -20,7 +20,7 @@
 | # | Goal | Measure — observable in the `DD` demo or the live app |
 |---|---|---|
 | G1 | The week's releases are in one place | The New Releases screen shows every project with a release date in the current Sun–Sat week, across all genres, and nothing from prior weeks. Verified by a test with releases dated on both sides of the week boundary. |
-| G2 | Listeners explore outside their usual genre | One genre filter shows only that genre's projects, with zero from other genres, and clearing it restores the full list. Verified by test. |
+| G2 | Listeners explore outside their usual genre | Filtering by one or more genres shows only projects in those genres, with zero from other genres, and clearing it restores the full list. Verified by test. |
 | G3 | A project found is a project kept | A project saved to a named list is still there after the app restarts and after sign-out / sign-in. Saving it to the same list twice does not create a duplicate. |
 | G4 | Each listener's data is their own | Two test accounts each see only their own lists.  |
 | G5 | It's faster than checking several sources | In the demo, the MVP path (sign in → this week → filter to Pop → save to a new list) should only take a couple of minutes. |
@@ -41,7 +41,7 @@
 |---|---|---|
 | US2 | Sign up and sign in with email and password, and reset a forgotten password by email (backlog US1 AC 6–10) | The front door of the MVP: every listener signs in before anything else. Saving writes per-user data, and writes need a gate. G4 lives here. |
 | US1 | View this week's new releases (Sun–Sat) across all genres, each showing title, artist, release date, genre | This the primary goal. Everything else filters or saves from this list. |
-| US3 | Filter this week's releases by genre; clear restores the full list | Filtering comes after the music projects are displayed. |
+| US3 | Filter this week's releases by any genres the listener picks; clear restores the full list | Filtering comes after the music projects are displayed. |
 | US4 | Save a project to a named list; no duplicates; blocked when signed out | This is also dependent on US2 and comes after a project of intrest has been found. |
 
 **Should — after the slice is demonstrable end to end, in this order:** US7 (sort by monthly listeners or pre-saves), US6 (artist description and discography), US5 (recurring digest). US7 comes first because it is the first attempt at answering "most anticipated" (§8). US5 comes last because it needs a scheduled job and a delivery channel.
@@ -67,7 +67,7 @@
 
 1. **Sign in / sign up.** The first screen. Email + password. Wrong password → same page, one message, no session started. Email already registered → "An account with this email already exists." Success → New Releases. Forgot the password → *Forgot your password?* sends a reset link to the email, and the link leads to a form for choosing a new password. Then the listener signs in again with the new one. *(US2)*
 2. **New Releases.** It lists this week's projects, and each shows title, artist, release date and genre. Empty week → "No new releases this week yet." *(US1)*
-3. **Filter by genre.** Pick one genre (for example, Pop) and the list narrows to that genre only. No matches → "No Pop releases this week." A visible *Clear* restores the full list. *(US3)*
+3. **Filter by genre.** Tick one genre (for example, Pop) and the list narrows to that genre. Tick more (Pop and Rock) and it shows projects in any of them. No matches → "No Pop releases this week." A visible *Clear* restores the full list. *(US3)*
 4. **Open a project.** Tap an entry to see its detail and a *Save* button. *(US1, US4)*
 5. **Choose a list.** No lists yet → prompted to name a new one. Otherwise pick an existing list or create a new one. If the session has ended, the save is blocked and the listener is sent back to step 1. *(US4)*
 6. **Saved.** Confirmation shown. Saving the same project to the same list again → "Already in this list," and no duplicate is added. *(US4)*

@@ -1,0 +1,8 @@
+{
+    "FIREBASE_PROJECT_ID":  "weekly-album-tracker",
+    "FIREBASE_API_KEY":  "AIzaSyD8pnksJRDWW_qZsBDNR9y-s8toSLjXQMs",
+    "FIREBASE_APP_ID":  "1:323804068952:web:875d63bbc1df37dbfe5e2d",
+    "FIREBASE_SENDER_ID":  "323804068952",
+    "FIREBASE_AUTH_DOMAIN":  "weekly-album-tracker.firebaseapp.com",
+    "USE_EMULATORS":  "false"
+}

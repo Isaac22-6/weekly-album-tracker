@@ -5,3 +5,15 @@ __pycache__/
 instance/
 checks-output/
 .env
+
+# Firebase / Flutter
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+emulator-data/
+service-account.json
+node_modules/
+functions/venv/
+app/.dart_tool/
+app/build/

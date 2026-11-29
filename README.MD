@@ -18,6 +18,10 @@ Music listeners who want to discover new albums and artists and stay current wit
 
 ## Getting started
 
+The app is built with Flutter and Firebase: a Flutter web app in `app/`, Firebase Authentication and Cloud Firestore, and a scheduled Cloud Function in `functions/` that imports each week's releases. [docs/firebase-build.md](docs/firebase-build.md) explains how to run it on the Firebase emulators, test it and deploy it.
+
+The Flask prototype it grew from is still in `src/`, and the rest of this section is about that prototype.
+
 Weekly Album Tracker is in early development. So far you can create an account, sign in, sign out, reset a forgotten password and see this week's new releases across all genres. No email service is connected yet, so password reset emails are printed in the terminal running the app. Copy the link from there. The stack is Python, Flask and SQLite (see [decision 0002](docs/decisions/0002-stack-and-sign-in.md)).
 
 ```sh

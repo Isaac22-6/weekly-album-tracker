@@ -41,17 +41,23 @@ Acceptance Criteria:
 - Given a project is expected to release later in the current week than today (for example on Friday when today is Thursday), when the listener opens the "New Releases" screen, then that project is displayed along with those already released, and the screen shows which days' releases are still to come.
 
 ## US3
-As a listener looking to explore different types of music, I want to filter this week's new projects by genre, so I can expand the range of music in my playlist.
+As a listener looking to explore different types of music, I want to filter this week's new projects by any genres I choose, so I can expand the range of music in my playlist.
 
 Acceptance Criteria:
 
 - Given the current week's releases include multiple genres, when the listener selects one genre filter, then only projects tagged with that genre are displayed.
 
-- Given a genre filter is applied, when the listener views the filtered list, then zero projects from unselected genres appear.
+- Given one genre is selected, when the listener selects another genre as well, then projects tagged with either genre are displayed, and the list grows rather than narrowing.
 
-- Given a genre filter is applied that has no matching projects this week, when the listener applies it, then an empty-state message specific to filtering is shown (not an error).
+- Given several genres are selected, when the listener deselects one of them, then that genre's projects disappear unless they are also tagged with another selected genre.
+
+- Given one or more genre filters are applied, when the listener views the filtered list, then zero projects from unselected genres appear.
+
+- Given the selected genres have no matching projects this week, when the listener applies them, then an empty-state message specific to filtering is shown (not an error).
 
 - Given a filter is applied, when the listener clears/resets the filter, then the full unfiltered list of the week's releases is restored.
+
+- Given one or more genres are selected, when the listener reloads the page or shares its link, then the same genres are still selected.
 
 
 ## US4
@@ -150,7 +156,7 @@ Acceptance Criteria:
 |--- | --- | --- | --- |
 | View this week's new releases across all genres | Recurring digest of anticipated releases | Browse past weeks' releases | First-week sales/streaming numbers: users likely wouldn't use album sales as a way to decide what music to listen to |
 | Sign in with email and password | Artist description and discography | | Comment and reply on projects: creates more spam and moderation concerns and deviates from the objective of the product |
-| Filter releases by genre | Sort by monthly listeners or pre-saves | | |
+| Filter releases by one or more genres | Sort by monthly listeners or pre-saves | | |
 | Save a project to a named list | | | |
 
 ## MVP Slice
@@ -158,6 +164,6 @@ Sign in, view the list of projects releasing for the current week, select "Pop m
 
 - **Welcome Screen** - US1. A hero that displays the app's name, heading and textox for sign in infomation
 
-- **Album Display** - US2, US3, US7, US4, US6. Cards that music project covers, a table of songs music projects releasing during the week, dropdown for filter options.
+- **Album Display** - US2, US3, US7, US4, US6. Cards that music project covers, a table of songs music projects releasing during the week, a checklist of genres to filter by.
 
 - **History log** - US8, A table for music projects released in previous weeks
