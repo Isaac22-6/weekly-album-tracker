@@ -15,7 +15,7 @@ start "Firebase emulators (Ctrl+C here to stop and save)" cmd /k firebase.cmd em
 
 echo Waiting for Firestore...
 :wait
-curl.exe -s -o nul http://127.0.0.1:8080
+curl.exe -s -o nul http://127.0.0.1:8180
 if errorlevel 1 (
   timeout /t 2 /nobreak >nul
   goto wait
@@ -29,7 +29,7 @@ if errorlevel 1 (
 )
 
 echo Importing this week's releases...
-set FIRESTORE_EMULATOR_HOST=127.0.0.1:8080
+set FIRESTORE_EMULATOR_HOST=127.0.0.1:8180
 pushd functions
 venv\Scripts\python.exe -m importer import
 if errorlevel 1 echo The import didn't finish. The app still shows whatever was saved last time.

@@ -34,7 +34,7 @@ firebase emulators:start --only auth,firestore,hosting
 # 3. In a second terminal, fill this week: made-up releases, or the real ones
 cd functions
 py -3.12 -m venv venv; venv\Scripts\pip install -r requirements-dev.txt
-$env:FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080"
+$env:FIRESTORE_EMULATOR_HOST = "127.0.0.1:8180"
 venv\Scripts\python -m importer seed-demo
 venv\Scripts\python -m importer import                                   # needs DATA_CONTACT in .env
 venv\Scripts\python -m importer copy-sqlite ..\src\instance\album_tracker.sqlite   # the prototype's data

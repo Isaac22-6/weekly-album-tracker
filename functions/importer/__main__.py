@@ -4,7 +4,7 @@
     python -m importer seed-demo                            # made-up releases around this week
     python -m importer copy-sqlite <album_tracker.sqlite>   # copy the Flask prototype's releases
 
-Set FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 to write to the emulator. Without it, the Admin SDK uses
+Set FIRESTORE_EMULATOR_HOST=127.0.0.1:8180 to write to the emulator. Without it, the Admin SDK uses
 your Google credentials (`gcloud auth application-default login`) and GOOGLE_CLOUD_PROJECT.
 DATA_CONTACT and ARTIST_TAG are read from the environment, or from the repo's .env.
 """

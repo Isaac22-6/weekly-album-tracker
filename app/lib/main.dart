@@ -23,7 +23,7 @@ Future<void> main() async {
   final db = FirebaseFirestore.instance;
   if (useEmulators) {
     await auth.useAuthEmulator(emulatorHost, 9099);
-    db.useFirestoreEmulator(emulatorHost, 8080);
+    db.useFirestoreEmulator(emulatorHost, 8180); // firebase.json; 8080 is often taken by other dev servers
   }
   // Wait for a saved session to come back, so a reload doesn't flash the sign-in page.
   await auth.authStateChanges().first;
