@@ -102,7 +102,9 @@ Later stories add: Artist.monthlyListeners and Project.preSaves (US7), Artist.de
 | 2026-10-01 | Added password reset to US2 (backlog US1 AC 6–10), the reset constraint in §5, step 1 of §6 and the email-service question in §8. Marked the password-rules question resolved. |
 | 2026-10-01 | Built US1 (New Releases). Until a provider is chosen, releases come from a CSV import or made-up demo data (decision 0004). Updated the provider question in §8. |
 | 2026-10-02 | Chose Wikipedia and Deezer for release data (decision 0005) and resolved that question in §8. Added an open question on where US7's monthly listeners and pre-saves can come from. |
+| 2026-11-28 | Widened US3 to any genres the listener picks (backlog US3 AC 2, 3 and 7), and built it in the Flutter app. |
 | 2026-12-11 | Changed the password rule to at least 8 characters with a digit and a special character (backlog US1). |
 | 2026-12-11 | Built US6 (artist description and discography). Added backlog US6 AC 4: a collaboration describes each of its artists separately, because Wikipedia rarely has a page for the combined name. |
+| 2026-12-11 | Cut US5, US7 and US8 from the final submission. US7 has no source for monthly listeners or pre-saves (§8), and US5 has no email service yet (§8). US8 was Could. The backlog now marks each story's status. |
 
 
