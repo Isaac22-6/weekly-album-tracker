@@ -5,9 +5,9 @@ As a weekly user, I want to sign in with an email and password so that only I ca
 
 Acceptance Criteria:
 
-- Given a new user enters a valid, unused email and a password meeting complexity requirements, when they submit the sign-up form, then an account is created and the user is signed in.
+- Given a new user enters a valid, unused email and a password meeting complexity requirements (at least 8 characters, with at least 1 digit and 1 special character), when they submit the sign-up form, then an account is created and the user is signed in.
 
-- Given a returning user enters their correct email and password(8 charcters with at least 1 digit and special character), when they submit the sign-in form, then they are authenticated and taken to their own account/data.
+- Given a returning user enters their correct email and password, when they submit the sign-in form, then they are authenticated and taken to their own account/data.
 
 - Given a user enters an incorrect password for an existing email, when they submit the sign-in form, then access is denied and an error message is shown, with no account created or session started.
 
