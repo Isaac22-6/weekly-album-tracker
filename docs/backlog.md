@@ -103,6 +103,8 @@ Acceptance Criteria:
 
 - Given artist description data is unavailable/missing for a given artist, when the profile loads, then the app displays a fallback message. 
 
+- Given a project is a collaboration between multiple artists (for example, "Future and Metro Boomin"), when the listener views the project, then each artist gets their own short description and a link to their own profile, and any artist without a description shows the fallback message on their own. A single act whose name contains "and" or "&" (for example, "Simon & Garfunkel") is still shown as one artist.
+
 ## US7
 As a listener, I want to sort this week's releases by monthly listeners or pre-saves, so I can see the most anticipated projects first.
 

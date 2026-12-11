@@ -247,6 +247,34 @@ void main() {
       expect(find.text('This is their debut release.'), findsOneWidget);
     });
 
+    testWidgets('a collaboration describes each artist on their own', (tester) async {
+      final db = await seededDb();
+      await db.collection('releases').doc('team-up').set({
+        'title': 'Team Up',
+        'artist': 'Mira Sol and Odessa Rae',
+        'artistId': 'mira-sol-and-odessa-rae',
+        'type': 'album',
+        'releaseDate': '2026-10-02',
+        'weekStart': '2026-09-27',
+        'genres': ['Pop'],
+        'source': 'wikipedia',
+        'credits': [
+          {'name': 'Mira Sol', 'artistId': 'mira-sol'},
+          {'name': 'Odessa Rae', 'artistId': 'odessa-rae'},
+        ],
+      });
+      await pumpApp(tester, location: '/projects/team-up', db: db);
+
+      expect(find.text('About the artists'), findsOneWidget);
+      expect(find.text('Mira Sol is a pop singer from Miami. She writes her own songs.'), findsOneWidget);
+      expect(find.text("We don't have a description of Odessa Rae yet."), findsOneWidget);
+      expect(find.text('More about Mira Sol'), findsOneWidget);
+      expect(find.text('More about Odessa Rae'), findsOneWidget);
+
+      await tapText(tester, 'More about Odessa Rae');
+      expect(find.text('This is their debut release.'), findsOneWidget);
+    });
+
     testWidgets('a project that does not exist is a not-found page', (tester) async {
       await pumpApp(tester, location: '/projects/nothing-here');
       expect(find.text("That page doesn't exist."), findsOneWidget);

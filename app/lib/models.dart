@@ -27,6 +27,7 @@ class Release {
     this.artistPhotoUrl,
     this.linkUrl,
     this.source = 'wikipedia',
+    this.credits = const [],
   });
 
   factory Release.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
@@ -43,6 +44,11 @@ class Release {
       artistPhotoUrl: _text(data, 'artistPhotoUrl'),
       linkUrl: _text(data, 'linkUrl'),
       source: data['source'] as String? ?? 'wikipedia',
+      credits: [
+        for (final c in (data['credits'] as List? ?? const []))
+          if (c is Map && c['name'] is String && c['artistId'] is String)
+            Credit(c['name'] as String, c['artistId'] as String),
+      ],
     );
   }
 
@@ -50,6 +56,12 @@ class Release {
   final DateTime releaseDate;
   final List<String> genres;
   final String? coverUrl, artistPhotoUrl, linkUrl;
+
+  /// Each artist on a collaboration, from the import. Empty for a single artist.
+  final List<Credit> credits;
+
+  /// The artists to describe: each collaborator, or the one artist.
+  List<Credit> get artists => credits.isNotEmpty ? credits : [Credit(artist, artistId)];
 
   String get typeLabel => _typeLabels[type] ?? type;
 
@@ -62,6 +74,13 @@ class Release {
     'coverUrl': coverUrl,
     'artistPhotoUrl': artistPhotoUrl,
   };
+}
+
+/// One artist credited on a release, with their own artist page.
+class Credit {
+  const Credit(this.name, this.artistId);
+
+  final String name, artistId;
 }
 
 /// By release date, then title ignoring case (the prototype's order; gaps.md US2).
