@@ -11,7 +11,7 @@ The repo has two versions of the app. Every step below has a part for each, so f
 - **The Flask app** (`src/`): Python, Flask and SQLite. It's the quickest to run and works the same on Windows, macOS and Linux.
 - **The Flutter + Firebase app** (`app/` and `functions/`): the product build. A Flutter web app with Firebase Authentication and Cloud Firestore, run on your computer on the Firebase emulators. No Firebase account or login is needed.
 
-To just use the app without running anything, open https://weekly-album-tracker.web.app and create an account.
+To just use the app without running anything, open https://weekly-album-tracker.web.app and create an account. The live site shows only the weeks that have been imported into it, and it changes only when it's redeployed. See [Update the live site](#update-the-live-site).
 
 ### You need
 
@@ -90,7 +90,11 @@ Then open **http://127.0.0.1:5000**.
 
 **The Flutter + Firebase app:**
 
-On Windows, run `start-local.cmd` from the repo folder (or double-click it). It starts the emulators in their own window, imports this week's releases and opens **http://127.0.0.1:5002**.
+On Windows, run `start-local.cmd` from the repo folder (or double-click it). It starts the emulators in their own window, imports this week's releases and opens **http://127.0.0.1:5002**. On Windows 11 that window opens as a tab in Windows Terminal, titled **Firebase emulators (Ctrl+C here to stop and save)**. Accounts, lists and releases are kept in `emulator-data\` between runs.
+
+If `start-local.cmd` stops with **"Could not start Emulator UI, port taken"** (or "Port 5002 is not open"), the emulators are already running from an earlier start. Just open http://127.0.0.1:5002, or stop them first (below) and run `start-local.cmd` again.
+
+Port 5002 serves the built copy of the app in `app/build/web`. After you change code in `app/`, run `flutter build web` in `app/` again and reload the page; until then, port 5002 shows the old version. Reloading on port 5002 signs you out, which is expected.
 
 On macOS or Linux, start the emulators:
 
@@ -105,7 +109,7 @@ cd functions
 FIRESTORE_EMULATOR_HOST=127.0.0.1:8180 venv/bin/python -m importer import
 ```
 
-To stop the emulators, press Ctrl+C in their window.
+To stop the emulators, press **Ctrl+C** in their window and wait until they've shut down. That saves your data to `emulator-data\`. Closing the window with the X skips the save.
 
 ### Try it
 
@@ -152,6 +156,37 @@ npm run test:emulator                   # the security rules, in the Firestore e
 
 [docs/test-plan.md](docs/test-plan.md) lists which test covers each acceptance criterion.
 
+## Update the live site
+
+https://weekly-album-tracker.web.app is a separate copy of the Flutter app, on the real Firebase project `weekly-album-tracker`. Pushing to GitHub doesn't change it, and neither does running the app on your computer. These steps are for the project's owner, and need `firebase login` once with an account that has access to the project.
+
+**Put a new version online.** On Windows, run `deploy.cmd` from the repo folder (or double-click it). It builds the app for the live project into `app/build/web-prod` (a few minutes), then deploys the website, security rules and indexes. When it says "Deploy complete", reload the site; use Ctrl+Shift+R if you still see the old version. On macOS or Linux, run what it runs:
+
+```sh
+cd app
+flutter build web --no-wasm-dry-run --dart-define-from-file=firebase-prod.json --output build/web-prod
+cd ..
+firebase deploy --config firebase.prod.json --project weekly-album-tracker --only hosting,firestore
+```
+
+**Fill this week's releases.** The live site has no automatic import: the scheduled Cloud Function needs Firebase's Blaze plan and isn't deployed. If This week is empty on the live site, import the week by hand, against the live database:
+
+1. In the [Firebase console](https://console.firebase.google.com/project/weekly-album-tracker/settings/serviceaccounts/adminsdk), choose **Generate new private key** and save the file as `functions/service-account.json`. Git ignores it. Never commit it or share it: it can write to the live database.
+2. Set `DATA_CONTACT` in `.env` (see [Secrets](#secrets)).
+3. Run the import:
+
+   ```powershell
+   cd functions
+   $env:GOOGLE_APPLICATION_CREDENTIALS = "$PWD\service-account.json"
+   $env:GOOGLE_CLOUD_PROJECT = "weekly-album-tracker"
+   Remove-Item Env:FIRESTORE_EMULATOR_HOST -ErrorAction SilentlyContinue   # otherwise it imports into the emulator
+   venv\Scripts\python -m importer import
+   ```
+
+   On macOS or Linux: `GOOGLE_APPLICATION_CREDENTIALS=$PWD/service-account.json GOOGLE_CLOUD_PROJECT=weekly-album-tracker venv/bin/python -m importer import`, in a terminal where `FIRESTORE_EMULATOR_HOST` isn't set.
+
+When it prints "Saved N releases", reload the live site. Run it again each week, and once more after Friday to pick up covers. Importing a week twice updates its releases instead of duplicating them, and never touches listeners' accounts or lists.
+
 ## Why
 
 Tired of the same music on repeat? Streaming home pages usually recommend songs like the ones you just played, so you don't see much of what's actually new. Weekly Album Tracker shows you each week's album releases across genres, so you can find new artists without spending hours searching.
@@ -171,4 +206,4 @@ Music listeners who want to discover new albums and artists and stay current wit
 - **Real releases in the Flask app.** With `DATA_CONTACT` set, `flask --app album_tracker import-releases` imports this week's releases from Wikipedia, with genres, covers and links from Deezer. Add `--week-of 2026-10-09` for another week. Running it again later in the week picks up covers that weren't on Deezer before release day, and updates releases instead of duplicating them.
 - **Your own CSV.** `flask --app album_tracker load-releases releases.csv` loads releases from a CSV with the columns `title,artist,type,release_date,genres`, for example `Glass Harbor,The Low Tides,album,2026-10-02,Rock;Indie`.
 - **Hot reload for the Flutter app.** Keep the emulators running and run `start-dev.cmd` (Windows). It opens http://127.0.0.1:5003; press `r` in its window to load your changes.
-- **Deploying, and more on the Firebase build:** [docs/firebase-build.md](docs/firebase-build.md). More detail on each tool: [docs/requirements.md](docs/requirements.md).
+- **Setting up a new Firebase project, and more on the Firebase build:** [docs/firebase-build.md](docs/firebase-build.md). More detail on each tool: [docs/requirements.md](docs/requirements.md).
