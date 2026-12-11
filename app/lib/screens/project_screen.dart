@@ -20,14 +20,16 @@ class ProjectScreen extends StatefulWidget {
 }
 
 class _ProjectScreenState extends State<ProjectScreen> {
-  Future<(Release?, Artist?)>? _load;
+  Future<(Release?, List<Artist?>)>? _load;
   String? _loaded;
 
-  Future<(Release?, Artist?)> _fetch() async {
+  /// The release, and a profile (or null) for each of its artists, in credit order.
+  Future<(Release?, List<Artist?>)> _fetch() async {
     final repo = context.services.repo;
     final release = await repo.release(widget.releaseId);
-    final artist = release == null ? null : await repo.artist(release.artistId);
-    return (release, artist);
+    if (release == null) return (null, const <Artist?>[]);
+    final artists = await Future.wait(release.artists.map((a) => repo.artist(a.artistId)));
+    return (release, artists);
   }
 
   @override
@@ -36,16 +38,16 @@ class _ProjectScreenState extends State<ProjectScreen> {
       _loaded = widget.releaseId;
       _load = _fetch();
     }
-    return FutureBuilder<(Release?, Artist?)>(
+    return FutureBuilder<(Release?, List<Artist?>)>(
       future: _load,
       builder: (context, snap) {
         if (snap.hasError) return const LoadProblem();
         if (!snap.hasData) return const PageFrame(child: LinearProgressIndicator());
-        final (release, artist) = snap.data!;
+        final (release, artists) = snap.data!;
         if (release == null) return const NotFound();
         return PageFrame(
           title: release.title,
-          child: _Project(release: release, artist: artist),
+          child: _Project(release: release, artists: artists),
         );
       },
     );
@@ -53,10 +55,10 @@ class _ProjectScreenState extends State<ProjectScreen> {
 }
 
 class _Project extends StatelessWidget {
-  const _Project({required this.release, required this.artist});
+  const _Project({required this.release, required this.artists});
 
   final Release release;
-  final Artist? artist;
+  final List<Artist?> artists;
 
   @override
   Widget build(BuildContext context) {
@@ -80,7 +82,7 @@ class _Project extends StatelessWidget {
       },
     );
 
-    final about = artist?.shortDescription;
+    final credits = r.artists;
     final info = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -137,16 +139,18 @@ class _Project extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Heading(
-                'About the artist',
+                credits.length > 1 ? 'About the artists' : 'About the artist',
                 style: body(16, weight: 700, color: p.ink),
                 padding: const EdgeInsets.only(bottom: 8),
               ),
-              Text(
-                about ?? "We don't have a description of ${r.artist} yet.",
-                style: body(17, height: 1.5, color: about == null ? p.inkSoft : p.ink),
-              ),
-              const SizedBox(height: 8),
-              TextLink('More about ${r.artist}', route: '/artists/${r.artistId}'),
+              for (final (i, credit) in credits.indexed) ...[
+                if (i > 0) const SizedBox(height: 20),
+                _About(
+                  credit: credit,
+                  artist: i < artists.length ? artists[i] : null,
+                  named: credits.length > 1,
+                ),
+              ],
             ],
           ),
         ),
@@ -211,6 +215,39 @@ class _Project extends StatelessWidget {
         const InkRule(),
         SizedBox(height: (width * 0.025).clamp(20.0, 32.0)),
         layout,
+      ],
+    );
+  }
+}
+
+/// One artist's first two sentences and a link to their page. On a collaboration each artist gets one,
+/// headed by their name.
+class _About extends StatelessWidget {
+  const _About({required this.credit, required this.artist, required this.named});
+
+  final Credit credit;
+  final Artist? artist;
+  final bool named;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final about = artist?.shortDescription;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (named)
+          Heading(
+            credit.name,
+            style: body(17, weight: 650, color: p.ink),
+            padding: const EdgeInsets.only(bottom: 4),
+          ),
+        Text(
+          about ?? "We don't have a description of ${credit.name} yet.",
+          style: body(17, height: 1.5, color: about == null ? p.inkSoft : p.ink),
+        ),
+        const SizedBox(height: 8),
+        TextLink('More about ${credit.name}', route: '/artists/${credit.artistId}'),
       ],
     );
   }

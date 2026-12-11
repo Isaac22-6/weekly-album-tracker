@@ -22,7 +22,7 @@ void main() {
     testWidgets('signing in opens this week', (tester) async {
       await pumpApp(tester, signedIn: false);
       await tester.enterText(find.byType(TextField).at(0), 'listener@example.com');
-      await tester.enterText(find.byType(TextField).at(1), 'listen2music');
+      await tester.enterText(find.byType(TextField).at(1), 'listen2music!');
       await tapText(tester, 'Sign in');
 
       expect(find.text('5 releases this week, across 4 genres.'), findsOneWidget);
@@ -31,19 +31,28 @@ void main() {
     testWidgets('a malformed email is caught before asking Firebase', (tester) async {
       await pumpApp(tester, location: '/signup', signedIn: false);
       await tester.enterText(find.byType(TextField).at(0), 'not-an-email');
-      await tester.enterText(find.byType(TextField).at(1), 'listen2music');
+      await tester.enterText(find.byType(TextField).at(1), 'listen2music!');
       await tapText(tester, 'Create account');
 
       expect(find.text(invalidEmail), findsOneWidget);
     });
 
-    testWidgets('sign up asks for a letter and a number', (tester) async {
+    testWidgets('sign up asks for 8 characters with a digit and a special character', (tester) async {
       await pumpApp(tester, location: '/signup', signedIn: false);
       await tester.enterText(find.byType(TextField).at(0), 'new@example.com');
-      await tester.enterText(find.byType(TextField).at(1), 'password');
+      await tester.enterText(find.byType(TextField).at(1), 'listen2music');
       await tapText(tester, 'Create account');
 
       expect(find.text(weakPassword), findsOneWidget);
+    });
+
+    test('the password rule needs 8 characters, a digit and a special character', () {
+      for (final weak in ['short1!', 'listen2music', 'listen!music', 'listen 2music']) {
+        expect(checkNewPassword(weak), weakPassword, reason: weak);
+      }
+      for (final strong in ['listen2music!', '12345678#', 'a1-b2-c3']) {
+        expect(checkNewPassword(strong), isNull, reason: strong);
+      }
     });
 
     testWidgets('a reset request says the same thing whether or not the account exists', (tester) async {
@@ -244,6 +253,34 @@ void main() {
       await pumpApp(tester, location: '/artists/odessa-rae');
 
       expect(find.text("We don't have a description of Odessa Rae yet."), findsOneWidget);
+      expect(find.text('This is their debut release.'), findsOneWidget);
+    });
+
+    testWidgets('a collaboration describes each artist on their own', (tester) async {
+      final db = await seededDb();
+      await db.collection('releases').doc('team-up').set({
+        'title': 'Team Up',
+        'artist': 'Mira Sol and Odessa Rae',
+        'artistId': 'mira-sol-and-odessa-rae',
+        'type': 'album',
+        'releaseDate': '2026-10-02',
+        'weekStart': '2026-09-27',
+        'genres': ['Pop'],
+        'source': 'wikipedia',
+        'credits': [
+          {'name': 'Mira Sol', 'artistId': 'mira-sol'},
+          {'name': 'Odessa Rae', 'artistId': 'odessa-rae'},
+        ],
+      });
+      await pumpApp(tester, location: '/projects/team-up', db: db);
+
+      expect(find.text('About the artists'), findsOneWidget);
+      expect(find.text('Mira Sol is a pop singer from Miami. She writes her own songs.'), findsOneWidget);
+      expect(find.text("We don't have a description of Odessa Rae yet."), findsOneWidget);
+      expect(find.text('More about Mira Sol'), findsOneWidget);
+      expect(find.text('More about Odessa Rae'), findsOneWidget);
+
+      await tapText(tester, 'More about Odessa Rae');
       expect(find.text('This is their debut release.'), findsOneWidget);
     });
 

@@ -5,7 +5,7 @@ import pytest
 
 from album_tracker import create_app
 
-PASSWORD = "listen2music"
+PASSWORD = "listen2music!"
 
 
 @pytest.fixture

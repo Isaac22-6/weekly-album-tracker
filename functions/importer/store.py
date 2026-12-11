@@ -2,7 +2,8 @@
 
 `FirestoreStore` writes the documents the app reads (docs/03-architecture.md):
 - releases/{id}: title, artist, artistId, type, releaseDate and weekStart ("YYYY-MM-DD"), genres,
-  coverUrl, linkUrl, artistPhotoUrl, source. Artist name and genres are copied in, so no joins.
+  coverUrl, linkUrl, artistPhotoUrl, source, and for a collaboration credits: [{name, artistId}], one
+  per artist. Artist name and genres are copied in, so no joins.
 - artists/{id}: name, photoUrl, description, descriptionUrl, deezerId, profileCheckedAt, discography.
 
 `MemoryStore` keeps the same documents in a dict, for tests.
@@ -15,7 +16,7 @@ from .week import week_of
 
 
 def release_doc(title: str, artist: str, type: str, release_date: date, genres: list[str], *,
-                cover_url=None, link_url=None, artist_photo_url=None, source="wikipedia") -> dict:
+                cover_url=None, link_url=None, artist_photo_url=None, credits=None, source="wikipedia") -> dict:
     """The fields to write. A cover, link or photo that's None is left out, so one saved earlier is kept."""
     doc = {
         "title": title, "artist": artist, "artistId": artist_id(artist), "type": type,
@@ -25,6 +26,8 @@ def release_doc(title: str, artist: str, type: str, release_date: date, genres: 
     for field, value in [("coverUrl", cover_url), ("linkUrl", link_url), ("artistPhotoUrl", artist_photo_url)]:
         if value:
             doc[field] = value
+    if credits:
+        doc["credits"] = [{"name": name, "artistId": artist_id(name)} for name in credits]
     return doc
 
 

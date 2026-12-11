@@ -10,7 +10,7 @@ import pytest
 from importer import sources, week
 from importer.genres import broad_genres
 from importer.models import release_id
-from importer.sources import Listing, Settings, SourceError, clean, parse_month
+from importer.sources import Listing, Settings, SourceError, clean, credited_artists, parse_month
 from importer.store import MemoryStore, release_doc
 
 # Shaped like the real October table: a date header spanning rows, refs, links, an empty genre.
@@ -64,7 +64,7 @@ WEEK = week.week_of(date(2026, 10, 1))  # Sun Sep 27 – Sat Oct 3
 
 
 def fake_fetch(deezer_albums=None, artist_albums=None, fail_deezer=False, summaries=None, discographies=None,
-               deezer_artists=None, lastfm_tags=None, fail_lastfm=False):
+               deezer_artists=None, lastfm_tags=None, fail_lastfm=False, september=SEPTEMBER):
     """A stand-in for fetch_json, answering like Wikipedia, Deezer and Last.fm do."""
     calls = []
 
@@ -83,7 +83,7 @@ def fake_fetch(deezer_albums=None, artist_albums=None, fail_deezer=False, summar
         if "wikipedia" in url:
             if params["prop"] == "sections":
                 return SECTIONS
-            return {"parse": {"wikitext": {"12": SEPTEMBER, "14": OCTOBER}[params["section"]]}}
+            return {"parse": {"wikitext": {"12": september, "14": OCTOBER}[params["section"]]}}
         if fail_deezer:
             raise SourceError("Deezer is down")
         if url.endswith("/search/album"):
@@ -419,3 +419,81 @@ def test_other_http_errors_are_not_retried(monkeypatch):
     with pytest.raises(SourceError):
         fetch("https://en.wikipedia.org/w/api.php", {})
     assert calls == [1]
+
+
+def test_dotenv_skips_the_env_example_placeholder(tmp_path, monkeypatch):
+    from importer import __main__ as cli
+    root = tmp_path / "repo"
+    (root / "functions" / "importer").mkdir(parents=True)
+    (root / ".env").write_text("DATA_CONTACT=YOUR_KEY_HERE\nARTIST_TAG=\n", encoding="utf-8")
+    (root / "functions" / ".env").write_text("DATA_CONTACT=me@example.com\n", encoding="utf-8")
+    monkeypatch.setattr(cli, "__file__", str(root / "functions" / "importer" / "__main__.py"))
+    monkeypatch.delenv("DATA_CONTACT", raising=False)
+    monkeypatch.delenv("ARTIST_TAG", raising=False)
+
+    cli.load_dotenv()
+
+    assert cli.os.environ["DATA_CONTACT"] == "me@example.com"  # the placeholder didn't win
+    assert "ARTIST_TAG" not in cli.os.environ
+
+
+# Collaborations: each linked artist gets their own description.
+
+COLLAB_SEPTEMBER = """{|
+|-
+! scope="row" | September<br>27
+| [[Future (rapper)|Future]] and [[Metro Boomin]]<ref>x</ref>
+| ''We Still Don't Trust You''
+| [[Hip-hop music|Hip-hop]]
+|
+|
+|-
+! scope="row" | September<br>28
+| [[Simon & Garfunkel]]
+| ''Reunion''
+| [[Folk music|Folk]]
+|
+|
+|}
+"""
+
+
+def summary(text, page):
+    return {"type": "standard", "extract": text,
+            "content_urls": {"desktop": {"page": f"https://en.wikipedia.org/wiki/{page}"}}}
+
+
+def test_credited_artists_are_the_separate_links():
+    assert credited_artists("[[Future (rapper)|Future]] and [[Metro Boomin]]") == [
+        ("Future", "Future (rapper)"), ("Metro Boomin", "Metro Boomin")]
+    assert credited_artists("[[Simon & Garfunkel]]") == []  # one act, even with "&" in its name
+    assert credited_artists("Tyler, the Creator") == []
+    assert credited_artists("[[Drake (musician)|Drake]] & [[Drake (musician)|Drake]]") == []
+
+
+def test_parse_month_keeps_the_credits():
+    first, second = parse_month(COLLAB_SEPTEMBER, 2026)
+
+    assert first.artist == "Future and Metro Boomin"
+    assert first.credits == [("Future", "Future (rapper)"), ("Metro Boomin", "Metro Boomin")]
+    assert second.credits == []
+
+
+def test_each_artist_on_a_collaboration_gets_a_description():
+    fetch = fake_fetch(
+        september=COLLAB_SEPTEMBER,
+        summaries={"Future_%28rapper%29": summary("Future is a rapper from Atlanta.", "Future_(rapper)"),
+                   "Metro_Boomin": summary("Metro Boomin is a record producer.", "Metro_Boomin")},
+        deezer_artists={'artist:"Metro Boomin"': [{"id": 42, "name": "Metro Boomin"}]},
+        discographies={42: [{"title": "Heroes & Villains", "record_type": "album", "release_date": "2022-12-02"}]})
+
+    store, *_ = run(fetch)
+
+    collab = release(store, "Future and Metro Boomin", "We Still Don't Trust You")
+    assert [c["name"] for c in collab["credits"]] == ["Future", "Metro Boomin"]
+    future, metro = (store.artists[c["artistId"]] for c in collab["credits"])
+    assert future["description"] == "Future is a rapper from Atlanta."
+    assert future["descriptionUrl"] == "https://en.wikipedia.org/wiki/Future_(rapper)"
+    assert metro["description"] == "Metro Boomin is a record producer."
+    assert metro["discography"][0]["title"] == "Heroes & Villains"
+    assert "credits" not in release(store, "Simon & Garfunkel", "Reunion")

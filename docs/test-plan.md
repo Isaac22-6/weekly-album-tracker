@@ -1,4 +1,4 @@
-# Test plan: the MVP slice
+# Test plan: the MVP slice, and US6
 
 
 ## US1: sign in, and reset a forgotten password
@@ -59,13 +59,27 @@ half-filled week: `test_sources::test_wikipedia_failure_stops_the_import_and_cha
 | Saving to another account's list is rejected and leaves it unchanged | Saving to someone else's list is refused (test_lists.py); for Firebase, the security rule tests (rules-tests/rules.test.js) |
 | A project from a past week still opens from a list and can still be saved | A project from a past week can still be opened (test_lists.py) |
 
+## US6: the artist's description and discography
+
+US6 comes after the MVP slice, but both builds have it.
+
+| Acceptance criterion | Tests |
+|---|---|
+| Opening the artist shows a short description and their earlier albums, EPs and mixtapes | The artist page shows the description and discography; the project page links to the artist and shows a short description; this week's releases aren't counted as discography (test_artists.py); the artist page lists only earlier releases, newest first; the project page shows the artist's first two sentences (app/test/app_test.dart) |
+| An artist with no earlier releases shows "This is their debut release" | An artist with no earlier releases is a debut (test_artists.py); an artist with no profile gets the fallbacks (app/test/app_test.dart) |
+| An artist with no description gets a fallback message | A missing description shows a fallback (test_artists.py); an artist with no profile gets the fallbacks (app/test/app_test.dart) |
+| A collaboration describes each artist separately, each with their own link and fallback; a single act with "and" or "&" in its name stays one artist | Flutter build only. Credited artists are the separate links in Wikipedia's artist column, so Simon & Garfunkel stays one act; listings keep their credits; each artist on a collaboration gets their own description and discography (functions/tests/test_importer.py); a collaboration describes each artist on their own (app/test/app_test.dart) |
+
+The descriptions and discographies come from the import: `test_sources.py` for the prototype, and
+`functions/tests/test_importer.py` for the Firebase build.
+
 ## What isn't covered, and why
+
+- **Collaborations in the Flask prototype (US6).** Only the Firebase build splits a collaboration into its
+  artists. The prototype still shows one description for the combined name, such as "Future and Metro Boomin".
 
 - **Ticking several genres (two US3 criteria) isn't in `tests/`.** US3 was widened from one genre to
   several after the Flask app was built. The Flutter build has the checklist and its tests.
-- **Special characters in passwords (US1).** The criterion asks for a digit and a special character. Both
-  apps ask for 8 characters with a letter and a number, so the special-character part is neither built nor
-  tested. This is a known gap, that will be settled.
 - **Real email delivery (US1).** Tests check that a reset email is created with a working link, not that it
   arrives in an inbox. Delivery belongs to the mail service (Firebase in the product), not this code.
 

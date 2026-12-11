@@ -321,7 +321,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
             _PasswordField(
               controller: _password,
               newPassword: true,
-              hint: 'At least 8 characters, with a letter and a number.',
+              hint: 'At least 8 characters, with a number and a special character such as ! or #.',
               onSubmitted: (_) => _submit(),
             ),
             PrimaryButton('Create account', onPressed: _submit, busy: _busy),

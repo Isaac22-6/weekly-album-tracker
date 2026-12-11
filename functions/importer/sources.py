@@ -18,7 +18,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 
 from .genres import BROAD_GENRES, broad_genres
@@ -88,6 +88,24 @@ class Listing:
     artist: str
     title: str
     genres: list[str]
+    # Each artist on a collaboration, as (name, Wikipedia page). Empty for a single artist.
+    credits: list[tuple[str, str]] = field(default_factory=list)
+
+
+def credited_artists(cell: str) -> list[tuple[str, str]]:
+    """The separately linked artists in an artist cell, like
+    `[[Future (rapper)|Future]] and [[Metro Boomin]]`, as (name, page). Wikipedia links each
+    collaborator on their own, so links are a safer split than "and" or "&", which also appear
+    inside one act's name (Simon & Garfunkel). One link or none is a single artist: []."""
+    text = re.sub(r"<ref[^>]*/>|<ref[^>]*>.*?</ref>|<!--.*?-->", "", cell, flags=re.S)
+    credits, seen = [], set()
+    for target, label in re.findall(r"\[\[([^|\]]+)(?:\|([^\]]*))?\]\]", text):
+        page = target.split("#")[0].strip()
+        name = clean(label or target)
+        if page and name and page.casefold() not in seen:
+            seen.add(page.casefold())
+            credits.append((name, page))
+    return credits if len(credits) > 1 else []
 
 
 def clean(wikitext: str, separator: str = " ") -> str:
@@ -170,7 +188,7 @@ def parse_month(wikitext: str, year: int) -> list[Listing]:
             continue
         genres = [g.strip() for g in clean(row.get("genre", ""), ",").split(",") if g.strip()]
         listings.append(Listing(date(year, MONTHS.index(day.group(1)) + 1, int(day.group(2))),
-                                artist, title, genres))
+                                artist, title, genres, credited_artists(row.get("artist", ""))))
     return listings
 
 
@@ -209,10 +227,12 @@ def wikipedia_listings(days: list[date], fetch=None) -> list[Listing]:
     return [listing for listing in listings if listing.release_date in days]
 
 
-def wikipedia_summary(artist: str, fetch=None) -> tuple[str, str] | None:
-    """(summary, page url) of the artist's Wikipedia page, or None if there's no clear match."""
+def wikipedia_summary(artist: str, fetch=None, page_title: str | None = None) -> tuple[str, str] | None:
+    """(summary, page url) of the artist's Wikipedia page, or None if there's no clear match.
+    `page_title` is the page a listing links to, when known; otherwise the page named after the artist."""
+    title = page_title or artist
     try:
-        page = fetch(WIKIPEDIA_SUMMARY + urllib.parse.quote(artist.replace(" ", "_"), safe=""), {})
+        page = fetch(WIKIPEDIA_SUMMARY + urllib.parse.quote(title.replace(" ", "_"), safe=""), {})
     except SourceError:
         return None  # most often a 404: no page by that name
     extract = (page.get("extract") or "").strip()
@@ -337,9 +357,9 @@ def lastfm_genres(artist: str, fetch, api_key: str | None) -> list[str]:
 
 # ---------- Import ----------
 
-def fill_artist_profile(store, artist: str, deezer_id: int | None, fetch) -> None:
+def fill_artist_profile(store, artist: str, deezer_id: int | None, fetch, page_title: str | None = None) -> None:
     """Look up the artist's description and discography, and save whatever turns up."""
-    summary = wikipedia_summary(artist, fetch)
+    summary = wikipedia_summary(artist, fetch, page_title)
     past = []
     if deezer_id:
         try:
@@ -388,9 +408,18 @@ def import_week(days: list[date], store, fetch, settings: Settings | None = None
                            cover_url=match.cover_url if match else None,
                            link_url=match.link_url if match else None,
                            artist_photo_url=(match and match.artist_photo_url) or (artist and artist.photo_url),
+                           credits=[name for name, _ in listing.credits] or None,
                            source="wikipedia")
         if store.needs_profile(listing.artist):
             artist_id = (match and match.artist_id) or (artist and artist.artist_id)
             fill_artist_profile(store, listing.artist, artist_id, fetch)
             time.sleep(pause)
+        for name, page_title in listing.credits:  # a collaboration: each artist gets their own profile
+            if store.needs_profile(name):
+                try:
+                    deezer_id = deezer_artist_id(name, fetch)
+                except SourceError:
+                    deezer_id = None
+                fill_artist_profile(store, name, deezer_id, fetch, page_title)
+                time.sleep(pause)
     return len(listings), matched

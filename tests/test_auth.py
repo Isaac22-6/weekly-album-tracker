@@ -31,7 +31,7 @@ def test_sign_up_stores_password_hashed(client, query):
 
 
 def test_sign_up_rejects_weak_passwords(client, query):
-    for weak in ["short1", "lettersonly", "12345678"]:
+    for weak in ["short1!", "listen2music", "listen!music", "listen 2music"]:
         response = sign_up(client, "new@example.com", password=weak)
         assert response.status_code == 400
         assert "Choose a stronger password." in response.get_data(as_text=True)
@@ -108,7 +108,7 @@ def test_duplicate_email_is_rejected(client, query):
     sign_up(client, "listener@example.com")
     sign_out(client)
 
-    response = sign_up(client, "LISTENER@example.com", password="another1pass")
+    response = sign_up(client, "LISTENER@example.com", password="another1pass!")
 
     assert response.status_code == 400
     assert "An account with this email already exists." in response.get_data(as_text=True)

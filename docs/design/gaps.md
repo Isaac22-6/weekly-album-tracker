@@ -11,7 +11,7 @@ Corrections found while building and reviewing the prototype, sorted by why they
 
 ## Story was silent
 
-- **US1.** No password rules were given, so the prototype chose at least 8 characters with a letter and a number (decision 0002).
+- **US1.** No password rules were given at first, so the prototype chose at least 8 characters with a letter and a number (decision 0002). US1 now asks for at least 8 characters with a digit and a special character, and both apps follow it.
 - **US1.** It doesn't say whether a wrong-password message may reveal that an email is registered. The prototype gives the same message for a wrong password and an unknown email.
 - **US1.** After a password reset, it doesn't say whether the user is signed in or sent back to sign in. The prototype sends them back to sign in with a "Password updated" message.
 - **US2.** It doesn't say which time zone the Sun–Sat week uses. The prototype uses America/New_York, so a midnight release can land in a different week elsewhere.
@@ -33,4 +33,4 @@ Corrections found while building and reviewing the prototype, sorted by why they
 ## Still left out on purpose
 
 - **Tracks.** The CRUD checks expect a track list on a project's page, but no story asks for one (see "Story was wrong" above), and the sources give none before release day. The project page shows the title, artist, date, type, genre and an artist description instead.
-- **US6 data.** The artist description is the summary of the Wikipedia page with the artist's exact name, with disambiguation pages skipped. An artist who shares a name with something better known can get the wrong summary; the page links to its source so a listener can tell. The discography is the artist's albums and EPs on Deezer from before this week.
+- **US6 data.** The artist description is the summary of the Wikipedia page with the artist's exact name, with disambiguation pages skipped. An artist who shares a name with something better known can get the wrong summary; the page links to its source so a listener can tell. The discography is the artist's albums and EPs on Deezer from before this week. In the Firebase build, a collaboration is split into its artists using the separate links in Wikipedia's artist column, and each artist's summary comes from the page that link points to (so "Future" gets "Future (rapper)"). A collaborator Wikipedia doesn't link isn't split out, so the release shows one description for the combined name.
