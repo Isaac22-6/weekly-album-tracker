@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 from album_tracker.mail import outbox
 from conftest import PASSWORD, sign_in, sign_out, sign_up, submit
 
-NEW_PASSWORD = "fresh4tunes"
+NEW_PASSWORD = "fresh4tunes!"
 SENT = "we've sent it a link to reset the password"
 
 

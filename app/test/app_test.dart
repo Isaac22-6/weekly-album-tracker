@@ -22,7 +22,7 @@ void main() {
     testWidgets('signing in opens this week', (tester) async {
       await pumpApp(tester, signedIn: false);
       await tester.enterText(find.byType(TextField).at(0), 'listener@example.com');
-      await tester.enterText(find.byType(TextField).at(1), 'listen2music');
+      await tester.enterText(find.byType(TextField).at(1), 'listen2music!');
       await tapText(tester, 'Sign in');
 
       expect(find.text('5 releases this week, across 4 genres.'), findsOneWidget);
@@ -31,19 +31,28 @@ void main() {
     testWidgets('a malformed email is caught before asking Firebase', (tester) async {
       await pumpApp(tester, location: '/signup', signedIn: false);
       await tester.enterText(find.byType(TextField).at(0), 'not-an-email');
-      await tester.enterText(find.byType(TextField).at(1), 'listen2music');
+      await tester.enterText(find.byType(TextField).at(1), 'listen2music!');
       await tapText(tester, 'Create account');
 
       expect(find.text(invalidEmail), findsOneWidget);
     });
 
-    testWidgets('sign up asks for a letter and a number', (tester) async {
+    testWidgets('sign up asks for 8 characters with a digit and a special character', (tester) async {
       await pumpApp(tester, location: '/signup', signedIn: false);
       await tester.enterText(find.byType(TextField).at(0), 'new@example.com');
-      await tester.enterText(find.byType(TextField).at(1), 'password');
+      await tester.enterText(find.byType(TextField).at(1), 'listen2music');
       await tapText(tester, 'Create account');
 
       expect(find.text(weakPassword), findsOneWidget);
+    });
+
+    test('the password rule needs 8 characters, a digit and a special character', () {
+      for (final weak in ['short1!', 'listen2music', 'listen!music', 'listen 2music']) {
+        expect(checkNewPassword(weak), weakPassword, reason: weak);
+      }
+      for (final strong in ['listen2music!', '12345678#', 'a1-b2-c3']) {
+        expect(checkNewPassword(strong), isNull, reason: strong);
+      }
     });
 
     testWidgets('a reset request says the same thing whether or not the account exists', (tester) async {

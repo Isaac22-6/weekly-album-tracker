@@ -11,7 +11,7 @@ Corrections found while building and reviewing the prototype, sorted by why they
 
 ## Story was silent
 
-- **US1.** No password rules were given, so the prototype chose at least 8 characters with a letter and a number (decision 0002).
+- **US1.** No password rules were given at first, so the prototype chose at least 8 characters with a letter and a number (decision 0002). US1 now asks for at least 8 characters with a digit and a special character, and both apps follow it.
 - **US1.** It doesn't say whether a wrong-password message may reveal that an email is registered. The prototype gives the same message for a wrong password and an unknown email.
 - **US1.** After a password reset, it doesn't say whether the user is signed in or sent back to sign in. The prototype sends them back to sign in with a "Password updated" message.
 - **US2.** It doesn't say which time zone the Sun–Sat week uses. The prototype uses America/New_York, so a midnight release can land in a different week elsewhere.

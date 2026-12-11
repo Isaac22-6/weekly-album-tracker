@@ -18,7 +18,7 @@ bp = Blueprint("auth", __name__)
 EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 
 INVALID_EMAIL = "Enter an email address like name@example.com."
-WEAK_PASSWORD = "Choose a stronger password. Use at least 8 characters, with a letter and a number."
+WEAK_PASSWORD = "Choose a stronger password. Use at least 8 characters, with a number and a special character such as ! or #."
 EMAIL_TAKEN = "An account with this email already exists."
 NO_MATCH = "That email and password don't match an account. Check them and try again."
 PASSWORD_RESET = "Password updated. Sign in with your new password."
@@ -30,9 +30,14 @@ def normalize_email(raw: str) -> str:
 
 
 def is_strong(password: str) -> bool:
+    """At least 8 characters, with a digit and a special character (backlog US1).
+
+    A special character is anything that isn't a letter, a digit or a space. Same rule as
+    checkNewPassword in the Flutter app's auth_messages.dart.
+    """
     return (len(password) >= 8
-            and any(c.isalpha() for c in password)
-            and any(c.isdigit() for c in password))
+            and re.search(r"\d", password) is not None
+            and re.search(r"[^A-Za-z0-9\s]", password) is not None)
 
 
 def csrf_token() -> str:

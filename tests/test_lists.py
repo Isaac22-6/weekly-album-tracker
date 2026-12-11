@@ -114,7 +114,7 @@ def test_saved_list_survives_restart_and_sign_in_again(make_app, add, listener):
     sign_out(listener)
 
     restarted = make_app().test_client()
-    submit(restarted, "/signin", email="listener@example.com", password="listen2music")
+    submit(restarted, "/signin", email="listener@example.com", password="listen2music!")
     page = restarted.get("/lists").get_data(as_text=True)
 
     assert "Friday picks" in page and "Second Skin" in page

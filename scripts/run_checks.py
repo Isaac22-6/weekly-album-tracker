@@ -22,7 +22,7 @@ from album_tracker import create_app
 PORT = 5055
 BASE = f"http://127.0.0.1:{PORT}"
 OUT = Path(__file__).resolve().parent.parent / "checks-output"
-PASSWORD = "listen2music"
+PASSWORD = "listen2music!"
 LIST_NAME = "My favorite Albums"
 PICKS = ["Glass Harbor", "Paper Satellites", "Concrete Garden"]
 

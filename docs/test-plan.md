@@ -80,9 +80,6 @@ The descriptions and discographies come from the import: `test_sources.py` for t
 
 - **Ticking several genres (two US3 criteria) isn't in `tests/`.** US3 was widened from one genre to
   several after the Flask app was built. The Flutter build has the checklist and its tests.
-- **Special characters in passwords (US1).** The criterion asks for a digit and a special character. Both
-  apps ask for 8 characters with a letter and a number, so the special-character part is neither built nor
-  tested. This is a known gap, that will be settled.
 - **Real email delivery (US1).** Tests check that a reset email is created with a working link, not that it
   arrives in an inbox. Delivery belongs to the mail service (Firebase in the product), not this code.
 
