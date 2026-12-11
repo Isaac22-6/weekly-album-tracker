@@ -421,6 +421,22 @@ def test_other_http_errors_are_not_retried(monkeypatch):
     assert calls == [1]
 
 
+def test_dotenv_skips_the_env_example_placeholder(tmp_path, monkeypatch):
+    from importer import __main__ as cli
+    root = tmp_path / "repo"
+    (root / "functions" / "importer").mkdir(parents=True)
+    (root / ".env").write_text("DATA_CONTACT=YOUR_KEY_HERE\nARTIST_TAG=\n", encoding="utf-8")
+    (root / "functions" / ".env").write_text("DATA_CONTACT=me@example.com\n", encoding="utf-8")
+    monkeypatch.setattr(cli, "__file__", str(root / "functions" / "importer" / "__main__.py"))
+    monkeypatch.delenv("DATA_CONTACT", raising=False)
+    monkeypatch.delenv("ARTIST_TAG", raising=False)
+
+    cli.load_dotenv()
+
+    assert cli.os.environ["DATA_CONTACT"] == "me@example.com"  # the placeholder didn't win
+    assert "ARTIST_TAG" not in cli.os.environ
+
+
 # Collaborations: each linked artist gets their own description.
 
 COLLAB_SEPTEMBER = """{|

@@ -31,8 +31,10 @@ def load_dotenv() -> None:
             continue
         for line in env.read_text(encoding="utf-8").splitlines():
             name, sep, value = line.partition("=")
-            if sep and not line.lstrip().startswith("#") and value.strip():
-                os.environ.setdefault(name.strip(), value.strip().strip('"'))
+            value = value.strip().strip('"')
+            # Blank, or still .env.example's YOUR_KEY_HERE: not set, so the next file can set it.
+            if sep and not line.lstrip().startswith("#") and value not in ("", "YOUR_KEY_HERE"):
+                os.environ.setdefault(name.strip(), value)
 
 
 def open_store() -> FirestoreStore:

@@ -9,6 +9,16 @@ from flask import Flask
 from . import auth, db, releases, sources, views, week
 
 
+# What .env.example has for every secret. A setting still at this, or blank, counts as not set.
+PLACEHOLDER = "YOUR_KEY_HERE"
+
+
+def setting(name):
+    """An environment setting, or None if it's missing, blank or still the .env.example placeholder."""
+    value = (os.environ.get(name) or "").strip()
+    return None if value in ("", PLACEHOLDER) else value
+
+
 def create_app(test_config=None):
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_mapping(
@@ -16,9 +26,9 @@ def create_app(test_config=None):
         WEEK_TIMEZONE="America/New_York",
         PASSWORD_RESET_MAX_AGE=60 * 60,  # seconds a reset link stays valid
         # Contact sent to Wikipedia and Deezer in the User-Agent, as their API policies ask.
-        DATA_CONTACT=os.environ.get("DATA_CONTACT"),
+        DATA_CONTACT=setting("DATA_CONTACT"),
         # Last.fm API key, for genres from artist tags when Wikipedia and Deezer have none.
-        LASTFM_API_KEY=os.environ.get("ARTIST_TAG"),
+        LASTFM_API_KEY=setting("ARTIST_TAG"),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
     )
@@ -27,7 +37,7 @@ def create_app(test_config=None):
 
     os.makedirs(app.instance_path, exist_ok=True)
     if not app.config.get("SECRET_KEY"):
-        app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY") or _instance_secret(app)
+        app.config["SECRET_KEY"] = setting("SECRET_KEY") or _instance_secret(app)
 
     db.init_app(app)
     auth.init_app(app)
