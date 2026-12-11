@@ -1,6 +1,6 @@
 # The Flutter + Firebase build
 
-The product build from `docs/decisions/Stack-decision-record.md` and `docs/03-architecture.md`. It has every
+The product build from `docs/decisions/0006-flutter-on-firebase.md` and `docs/03-architecture.md`. It has every
 screen the Flask prototype has: sign in, sign up and password reset (US1), this week (US2), the genre
 filter (US3), saving to named lists and managing them (US4), and artist pages (US6). The prototype in
 `src/` stays as the reference.
@@ -81,7 +81,8 @@ cd rules-tests; npm install; npm run test:emulator    # 12 security-rule tests i
    `flutterfire configure` (this regenerates `lib/firebase_options.dart`), or pass the web app's settings
    as `--dart-define`s (see the top of that file).
 6. Configure the import:
-   - Copy `functions/.env.example` to `functions/.env` and set `DATA_CONTACT`.
+   - Copy `.env.example` to `functions/.env` and set `DATA_CONTACT`. The deployed function reads its settings
+     from `functions/.env` only.
    - Run `firebase functions:secrets:set ARTIST_TAG` and paste the Last.fm API key.
 7. Build and deploy:
    `cd app; flutter build web --dart-define=USE_EMULATORS=false; cd ..; firebase deploy`
@@ -96,7 +97,9 @@ cd rules-tests; npm install; npm run test:emulator    # 12 security-rule tests i
   projects in any of them, as US3 describes. The Flask prototype still filters one genre at a time.
 - **Password reset finishes on Firebase's page.** Firebase sends the email and hosts the page where the new
   password is chosen, so there's no reset screen in the app. The "Check your email" screen looks the same
-  whether or not the account exists.
+  whether or not the account exists. The app checks the password rule (8 characters, a digit and a special
+  character) on sign-up, but Firebase's reset page only checks it once a matching password policy is set in
+  **Authentication → Settings → Password policy**.
 - **List entries copy the release's title, artist, type, date and cover.** That way My lists needs no extra
   reads. The entry's id is the release's id, and the rules allow no updates to an entry, so a project is
   saved once per list.
